@@ -34,6 +34,6 @@ Full feature guide: [`docs/FEATURES.md`](docs/FEATURES.md). Developer notes:
 
 ## License
 
-[MIT](LICENSE) © 2026 Jas Black. Bundled libraries keep their own licenses:
+[MIT with the Commons Clause](LICENSE) © 2026 Jas Black: free to use, including on commercial work, but not to be sold or built into a paid product. Bundled libraries keep their own licenses:
 three.js, three-mesh-bvh, mp4-muxer and webm-muxer (MIT), MediaPipe Tasks Vision
 (Apache-2.0).
