@@ -1,5 +1,5 @@
 // Right-click any setting: back to its default (the JAS.BLACK family rule). This covers the panel's
-// own controls outside the registry: option groups (input mode, pattern, camera style), toggle keys
+// own controls outside the registry: option groups (input mode, camera style), toggle keys
 // (aria-pressed), lists, checkboxes and plain range inputs. Their default is their state once the page
 // has loaded (saved settings included, like the kit's family.js). Registry widgets (faders, knobs,
 // switches, lists) handle their own right-click in main.ts — back to the control's default,
@@ -7,7 +7,7 @@
 // Action keys (rec, still, reset, open…) keep the browser's menu, as does anything inside [data-noreset].
 
 /** Containers whose aria-pressed buttons are one choice among several: reset presses the default one. */
-const GROUPS = '.seg, #camStyle, #engines'
+const GROUPS = '.seg, #camStyle'
 
 type Def = string | boolean | number
 const defs = new WeakMap<Element, Def>()

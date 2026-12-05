@@ -1,12 +1,11 @@
-// Easy mode's steps: Look (the look tiles, Surprise me), Response (the five macro knobs:
-// Reaction, Energy, Complexity, Motion, Chaos), Camera (style keys) and Draw a source (intents),
-// plus the easy / console tier switch (Simple / Advanced). The steps show in both tiers.
+// The basics panels: Look (the look tiles, Surprise me), Feel (the five macro knobs: Reaction,
+// Energy, Complexity, Motion, Chaos), Camera (style keys) and Shape (a picture, video, camera or
+// 3D model to grow over).
 //
 // Every widget here is a view of the control registry (e:organism:*, g:*, m:*): values go
-// through the same Ctl.set as the Advanced sliders, so presets, MIDI learn, search and saved
-// settings see one value. Nothing here keeps a second copy: the camera style, the active
-// intent and the macro positions are read back from the controls (v0.19's card wrote through
-// engine.setControl, bypassed saving, and its sliders and selects drifted out of sync).
+// through the same Ctl.set as the sliders in the tabs, so presets, MIDI learn, search and saved
+// settings see one value. Nothing here keeps a second copy: the camera style, the way a picture
+// is used and the macro positions are read back from the controls.
 
 import type { Engine, EngineControl } from './engine'
 import { PALETTES } from './color'
@@ -17,11 +16,8 @@ import { setPressed } from './ui/dom'
 import { lookThumb } from './ui/lookTiles'
 import { toast } from './ui/toast'
 
-export type UiTier = 'simple' | 'advanced'
-
 /** The part of the app settings this card owns (persisted with the rest). */
 export interface SimpleSettings {
-  uiMode: UiTier
   /** id of the look applied last ('' = none yet) */
   look: string
   /** macro positions, 0.5 = the look as authored */
@@ -71,28 +67,27 @@ export interface SimpleHost {
   setPalette(i: number): void
   reset(): void
   /** the picture / video / camera source */
-  source: { active(): boolean; pickPicture(): void; stop(): void }
+  source: { active(): boolean }
   /** load a 3D model as the Organism's shell; resolves to a status line */
   loadModel(f: File): Promise<string>
-  /** the camera style or lock changed here: the top bar's camera buttons follow */
+  /** the camera style or lock changed here */
   cameraChanged(): void
 }
 
-type Intent = 'trace' | 'relief' | 'model' | 'off'
+/** how the growth uses an open picture, video or camera; 'model' is a loaded 3D model */
+type Intent = 'trace' | 'relief' | 'model'
 type CamStyle = 'framed' | 'gentle' | 'director' | 'flight' | 'still' | 'manual' | 'other'
 
-/** Draw-a-source intents: only source / shell keys, so the look (shape, colour, music) stays. */
+/** Only source / shell keys, so the look (shape, colour, music) stays. */
 const INTENTS: Record<Intent, Record<string, number>> = {
   trace: { videoMode: 3, videoStick: 1, videoFollow: 1, videoEdge: 2.5, videoScatter: 0.22, videoSpawn: 1, videoBuild: 0, shell: 0, shellMode: 0 },
   relief: { videoMode: 4, videoStick: 1, videoFollow: 1, videoEdge: 1.35, videoScatter: 0.55, videoSpawn: 1, videoBuild: 0, shell: 0, shellMode: 0 },
   model: { shellMode: 1, skinStick: 1, morph: 0, attach: 1, videoMode: 0, videoBuild: 0 },
-  off: { videoMode: 0, videoBuild: 0, shell: 0, shellMode: 0 },
 }
 const INTENT_STATUS: Record<Intent, string> = {
-  trace: 'Trace details — the music draws along the picture’s lines and relief.',
-  relief: 'Grow over relief — the music grows across the picture’s surface.',
-  model: 'Grow on 3D model — the music builds the model’s surface.',
-  off: 'Music only — no source; the music grows freely.',
+  trace: 'Trace the lines — the music draws along the picture’s lines.',
+  relief: 'Cover the surface — the music grows across the picture’s surface.',
+  model: 'The music grows over the 3D model’s surface.',
 }
 /** framed mode turns at 0.12 × camera speed rad/s: 1.5 is a turn in about 35 s */
 const GENTLE_SPEED = 1.5
@@ -100,33 +95,12 @@ const GENTLE_SPEED = 1.5
 const FLIGHT_SPEED = 0.7
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(hover: none) and (pointer: coarse)').matches
 const org = (key: string) => `e:organism:${key}`
 
 export function setupSimple(host: SimpleHost) {
   const s = host.settings
   const rig = new MacroRig({ ctl: host.ctl, write: (v) => host.apply(v, 0, true), save: host.save }, s.macros, s.macroBase)
-  /** trace / relief chosen before a source existed: applied when one opens */
-  let pendingIntent: Intent | null = null
-
-  // ------------------------------------------------------------ tier: easy | console
-  const tierBtn = $<HTMLButtonElement>('uiTier')
-  const easyBtn = $<HTMLButtonElement>('tierEasy')
-  function setTier(t: UiTier) {
-    s.uiMode = t
-    document.documentElement.dataset.ui = t
-    setPressed(tierBtn, t === 'advanced')
-    setPressed(easyBtn, t === 'simple')
-  }
-  tierBtn.onclick = () => {
-    setTier('advanced')
-    host.save()
-  }
-  easyBtn.onclick = () => {
-    setTier('simple')
-    host.save()
-  }
-  setTier(s.uiMode)
-
   // ------------------------------------------------------------ looks
   const lookHost = $('looks')
   const lookBtns = LOOKS.map((r) => {
@@ -194,7 +168,7 @@ export function setupSimple(host: SimpleHost) {
     const palette = PALETTES[look.palette]?.name ?? ''
     const shader = options('shader')[look.shader] ?? ''
     if (cam.camMode !== undefined) host.cameraChanged()
-    host.setStatus(opt.surprise ? `Surprise: ${look.label} (${palette} · ${shader}) — play a note` : `${look.label} — play a note`)
+    host.setStatus(opt.surprise ? `Surprise: ${look.label} (${palette} · ${shader})` : `${look.label}`)
     return true
   }
 
@@ -210,7 +184,7 @@ export function setupSimple(host: SimpleHost) {
     const c: EngineControl = { key: `macro ${m.id}`, label: m.label, min: 0, max: 1, step: 0.01, value: s.macros[m.id] }
     const w = host.slider(macroHost, `m:${m.id}`, c, (n) => rig.set(m.id, n), { knob: true, centre: NEUTRAL, def: NEUTRAL })
     if (w.wrap) {
-      w.wrap.title = `${m.title}. 0.5 = the look's own · drag or wheel (Shift: fine) · double-click or right-click: back to 0.5 · Shift+right-click: MIDI learn`
+      w.wrap.title = `${m.title}. 0.5 = the look as designed · drag or wheel (Shift: fine) · double-click or right-click: back to 0.5 · Shift+right-click: MIDI learn`
       w.wrap.ondblclick = () => w.set(NEUTRAL)
     }
   }
@@ -239,7 +213,7 @@ export function setupSimple(host: SimpleHost) {
     if (!e) return
     if (want === 'still') {
       if (!e.cameraLocked) e.toggleCameraLock?.()
-      host.setStatus('Still — this view is held; the growth goes on (Reset keeps it)')
+      host.setStatus('Still — this view is held; the growth goes on (Clear keeps it)')
     } else {
       if (e.cameraLocked) e.toggleCameraLock?.()
       const speed = host.ctl(org('orbit'))?.c.value ?? FRAMED_SPEED
@@ -257,15 +231,17 @@ export function setupSimple(host: SimpleHost) {
               ? 'Director — cuts between shots on the bar; a drop cuts wide, a breakdown drifts close'
               : want === 'flight'
                 ? 'Flight — on through the growth for ever: notes grow ahead, the music sets the pace'
-                : 'Manual — middle-drag (or Alt+drag) orbits, right-drag pans, the wheel zooms',
+                : TOUCH
+                  ? 'Manual — the camera stays where it is'
+                  : 'Manual — middle-drag (or Alt+drag) turns, right-drag moves, the wheel zooms',
       )
     }
     host.cameraChanged()
   }
   for (const b of camKeys) b.onclick = () => void chooseCamera(b.dataset.cam as CamStyle)
 
-  // ------------------------------------------------------------ draw a source
-  const intentBtns: Record<Intent, HTMLButtonElement> = { trace: $('srcTrace'), relief: $('srcRelief'), model: $('srcModel'), off: $('srcOff') }
+  // ------------------------------------------------------------ shape: how an open picture / video / camera is used
+  const intentBtns = { trace: $<HTMLButtonElement>('srcTrace'), relief: $<HTMLButtonElement>('srcRelief') }
   function currentIntent(): Intent | null {
     const e = host.engine()
     if (!e || e.id !== 'organism') return null
@@ -274,40 +250,26 @@ export function setupSimple(host: SimpleHost) {
     const guided = host.source.active() && v('videoMode') > 0
     if (guided && v('videoMode') === 3) return 'trace'
     if (guided && v('videoMode') === 4) return 'relief'
-    return !guided && v('shell') === 0 ? 'off' : null
+    return null
   }
   function values(intent: Intent) {
     return Object.fromEntries(Object.entries(INTENTS[intent]).map(([k, v]) => [org(k), v]))
   }
-  async function chooseIntent(intent: Intent) {
-    const e = await host.organism()
-    if (!e) return
-    pendingIntent = null
-    if ((intent === 'trace' || intent === 'relief') && !host.source.active()) {
-      pendingIntent = intent
-      host.setStatus('Choose a picture — or start a video or camera in step 1, Source')
-      host.source.pickPicture()
-      return
-    }
-    if (intent === 'model' && (host.ctl(org('shell'))?.c.value ?? 0) === 0) {
-      modelFile.click()
-      return
-    }
-    if (intent === 'off') host.source.stop()
+  async function chooseIntent(intent: 'trace' | 'relief') {
+    if (!(await host.organism()) || !host.source.active()) return
     host.apply(values(intent), 0)
     host.setStatus(INTENT_STATUS[intent])
     sync()
   }
-  for (const [intent, b] of Object.entries(intentBtns) as [Intent, HTMLButtonElement][]) b.onclick = () => void chooseIntent(intent)
+  for (const [intent, b] of Object.entries(intentBtns) as ['trace' | 'relief', HTMLButtonElement][]) b.onclick = () => void chooseIntent(intent)
 
-  // 3D models: a button in Source and in Draw a source, or a file dropped on the page, all load
-  // here and switch the music to growing over the model's surface
+  // 3D models: the Shape panel's button, or a file dropped on the page, load here and switch the
+  // music to growing over the model's surface
   const modelFile = $<HTMLInputElement>('modelFile')
   // iOS greys out file types it does not know (.glb, .stl) when the picker filters by extension:
   // there it lists every file, and loadModelFile says when one is not a model
   const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent))
   if (iOS) modelFile.removeAttribute('accept')
-  $('modelPick').onclick = () => modelFile.click()
   $('srcModelPick').onclick = () => modelFile.click()
   modelFile.onchange = () => {
     const f = modelFile.files?.[0]
@@ -342,6 +304,7 @@ export function setupSimple(host: SimpleHost) {
   // ------------------------------------------------------------ read back (cheap: DOM writes only on change)
   let shownCam = ''
   let shownIntent: Intent | null | undefined
+  const camHint = $('camHint')
   let shownModel = ''
   function sync() {
     const style = camStyle()
@@ -350,9 +313,10 @@ export function setupSimple(host: SimpleHost) {
       camOther.hidden = style !== 'other'
       if (style === 'other') {
         const mode = host.ctl(org('camMode'))?.c.value ?? -1
-        camOther.textContent = host.engine()?.id === 'organism' ? `now: ${CAM_MODES[mode] ?? 'camera'} (set in the console)` : 'camera styles: Organism only'
+        camOther.textContent = host.engine()?.id === 'organism' ? `now: ${CAM_MODES[mode] ?? 'camera'} (more cameras: the camera tab)` : 'camera styles: the organism only'
       }
       for (const b of camKeys) setPressed(b, b.dataset.cam === style)
+      camHint.textContent = style === 'other' ? '' : (camKeys.find((b) => b.dataset.cam === style)?.textContent ?? '')
     }
     // the loaded model (an uploaded file, not a built-in shape) and what the music does with it
     const shell = host.ctl(org('shell'))?.c
@@ -381,6 +345,8 @@ export function setupSimple(host: SimpleHost) {
     applyLook,
     surprise,
     sync,
+    /** the look in the settings changed from outside (a loaded save): light its tile */
+    syncLooks,
     /** a 3D model file (picked or dropped): load it and grow over its surface */
     loadModelFile,
     /** per frame: a moving knob eases its controls in, a few writes a second */
@@ -395,14 +361,6 @@ export function setupSimple(host: SimpleHost) {
     recallMacros(pos: unknown, bases: unknown, values: Record<string, number>) {
       rig.recall(pos, bases, values)
       syncMacros()
-    },
-    /** A source just opened: the trace / relief chosen before it, if any (it is used up). */
-    takePendingIntent(): Record<string, number> | null {
-      const p = pendingIntent
-      pendingIntent = null
-      if (p !== 'trace' && p !== 'relief') return null
-      host.setStatus(INTENT_STATUS[p])
-      return values(p)
     },
     /**
      * First run: the Roots look, once, after the engine is up. The flag is stored only when the

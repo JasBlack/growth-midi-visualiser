@@ -30,7 +30,6 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RenderPipeline } from 'three/webgpu'
 import { NodeUpdateType, pass } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
-import type { Gesture } from '../vision'
 import type { VideoField } from '../videoField'
 import { GROWTH_SHADERS, ENV_SHADERS, HAZE_ENV, setShaderMusic, uPulse, uFlash, uNow, uFocus, uTrail, uRim, uSwellRel, SEG_DATA, SEG_T, SEG_BASE, reactify, wireOnLight } from '../shaders'
 import { updateMaterialUniforms } from '../materials'
@@ -98,13 +97,13 @@ const S = (o: Species) => o
 export const SPECIES: Species[] = [
   S({ name: 'bacteria', skin: 'ribbed', icon: '🦠', hue: 0.05, segLen: 0.28, thickness: 2.2, taper: 1.0, branchTaper: 0.95, wiggle: 1.6, branch: 0.55, branchAngle: [0.8, 1.6], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.35, gravity: 0, radial: 0.15, maxTips: 14, maxDepth: 14, speed: 0.8, glow: 0.6, brighten: 0.1, join: 0.6 }),
   S({ name: 'roots', icon: '🌱', hue: 0.0, segLen: 0.42, thickness: 1.0, taper: 0.99, branchTaper: 0.72, wiggle: 0.8, branch: 0.22, branchAngle: [0.6, 1.3], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.02, gravity: 0.35, radial: 0.1, maxTips: 10, maxDepth: 60, speed: 1, glow: 1, brighten: 0, join: 1, avoid: 0.4 }),
-  S({ name: 'fungi', icon: '🍄', hue: 0.12, segLen: 0.36, thickness: 0.45, taper: 0.995, branchTaper: 0.85, wiggle: 1.1, branch: 0.4, branchAngle: [0.5, 1.2], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.0, gravity: -0.05, radial: 0.45, maxTips: 24, maxDepth: 80, speed: 1.3, glow: 0.8, brighten: 0.35, join: 1.8 , avoid: 0.5 }),
+  S({ name: 'fungi', icon: '🍄', hue: 0.12, segLen: 0.36, thickness: 0.45, taper: 0.995, branchTaper: 0.85, wiggle: 1.1, branch: 0.4, branchAngle: [0.5, 1.2], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.0, gravity: -0.05, radial: 0.45, maxTips: 24, maxDepth: 80, speed: 1.3, glow: 0.8, brighten: 0.15, join: 1.8 , avoid: 0.5 }),
   S({ name: 'lightning', skin: 'crystal', icon: '⚡', hue: 0.45, segLen: 0.7, thickness: 0.35, taper: 0.97, branchTaper: 0.6, wiggle: 0.4, branch: 0.3, branchAngle: [0.3, 0.8], turn: 'jagged', turnAngle: 0.7, node: 'none', nodeScale: 0, gravity: 0.6, radial: 0, maxTips: 12, maxDepth: 40, speed: 3.2, glow: 2.2, brighten: 0.75, join: 0.3 }),
   S({ name: 'rocks', skin: 'crystal', icon: '🪨', hue: 0.3, segLen: 0.3, thickness: 3.2, taper: 0.97, branchTaper: 0.85, wiggle: 1.2, branch: 0.5, branchAngle: [0.9, 1.8], turn: 'jagged', turnAngle: 1.2, node: 'cube', nodeScale: 1.5, gravity: 0.25, radial: 0.1, maxTips: 8, maxDepth: 9, speed: 0.45, glow: 0.2, brighten: -0.25, join: 0.5 }),
   S({ name: 'crystals', skin: 'crystal', icon: '💎', hue: 0.55, segLen: 0.55, thickness: 0.9, taper: 0.985, branchTaper: 0.8, wiggle: 0.5, branch: 0.3, branchAngle: [0.7, 1.2], turn: 'lattice', turnAngle: 0, node: 'cube', nodeScale: 1.25, gravity: -0.15, radial: 0.35, maxTips: 10, maxDepth: 40, speed: 1.1, glow: 1.2, brighten: 0.3, join: 1 }),
   S({ name: 'spirals', icon: '🌀', hue: 0.62, segLen: 0.32, thickness: 0.7, taper: 0.992, branchTaper: 0.75, wiggle: 0.3, branch: 0.1, branchAngle: [0.8, 1.4], turn: 'helix', turnAngle: 0.5, node: 'sphere', nodeScale: 1.02, gravity: -0.1, radial: 0.2, maxTips: 6, maxDepth: 90, speed: 1.2, glow: 1, brighten: 0.1, join: 0.6 }),
-  S({ name: 'corals', icon: '🪸', hue: 0.18, segLen: 0.3, thickness: 1.6, taper: 0.985, branchTaper: 0.82, wiggle: 0.45, branch: 0.4, branchAngle: [0.5, 0.9], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.15, gravity: -0.5, radial: 0.25, maxTips: 40, maxDepth: 30, speed: 0.9, glow: 0.9, brighten: 0.15, join: 0.6, avoid: 0.8, dichotomous: true }),
-  S({ name: 'staghorn coral', icon: '🦌', hue: 0.22, segLen: 0.36, thickness: 1.4, taper: 0.99, branchTaper: 0.85, wiggle: 0.3, branch: 0.22, branchAngle: [0.55, 0.85], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.25, gravity: -0.7, radial: 0.35, maxTips: 40, maxDepth: 40, speed: 1, glow: 1.1, brighten: 0.25, join: 0.3, avoid: 1, dichotomous: true }),
+  S({ name: 'corals', icon: '🪸', hue: 0.18, segLen: 0.3, thickness: 1.6, taper: 0.985, branchTaper: 0.82, wiggle: 0.45, branch: 0.4, branchAngle: [0.5, 0.9], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.15, gravity: -0.5, radial: 0.25, maxTips: 40, maxDepth: 30, speed: 0.9, glow: 0.9, brighten: 0.05, join: 0.6, avoid: 0.8, dichotomous: true }),
+  S({ name: 'staghorn coral', icon: '🦌', hue: 0.22, segLen: 0.36, thickness: 1.4, taper: 0.99, branchTaper: 0.85, wiggle: 0.3, branch: 0.22, branchAngle: [0.55, 0.85], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.25, gravity: -0.7, radial: 0.35, maxTips: 40, maxDepth: 40, speed: 1, glow: 1.1, brighten: 0.1, join: 0.3, avoid: 1, dichotomous: true }),
   S({ name: 'sea fan', icon: '🪭', hue: 0.7, segLen: 0.24, thickness: 0.5, taper: 0.985, branchTaper: 0.8, wiggle: 0.35, branch: 0.45, branchAngle: [0.6, 1.1], turn: 'smooth', turnAngle: 0, node: 'none', nodeScale: 0, gravity: -0.4, radial: 0.3, maxTips: 80, maxDepth: 45, speed: 1.2, glow: 0.6, brighten: -0.05, join: 1.4, planar: true, avoid: 0.9, dichotomous: true, initTips: 1 }),
   S({ name: 'tree', skin: 'leafy', icon: '🌳', hue: 0.08, segLen: 0.4, thickness: 2.4, taper: 0.985, branchTaper: 0.62, wiggle: 0.4, branch: 0.28, branchAngle: [0.6, 1.1], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.0, gravity: -0.8, radial: 0.15, maxTips: 30, maxDepth: 50, speed: 0.9, glow: 0.3, brighten: -0.15, join: 0.2, avoid: 0.6, dominance: 0.6, initTips: 1 }),
   S({ name: 'slime mould', icon: '🫠', hue: 0.38, segLen: 0.3, thickness: 0.6, taper: 1.0, branchTaper: 0.9, wiggle: 1.0, branch: 0.35, branchAngle: [0.6, 1.4], turn: 'smooth', turnAngle: 0, node: 'sphere', nodeScale: 1.2, gravity: 0, radial: 0.4, maxTips: 30, maxDepth: 90, speed: 1.3, glow: 1.2, brighten: 0.2, join: 2, avoid: 0.4 }),
@@ -187,7 +186,7 @@ const GROUP: Record<string, string> = {
  * CALM is v0.17's restrained music-led set (less growth per event, short sustain, 300
  * segments/s, strong highlight), one click away in the Growth section.
  */
-const MUSIC_SHOW = { musicAmount: 1, sustain: 1.5, fillRate: 1500, musicFocus: 0.5, musicTrail: 2.5 }
+const MUSIC_SHOW = { musicAmount: 1, sustain: 1.5, fillRate: 1500, musicFocus: 0.3, musicTrail: 2.5 }
 const MUSIC_CALM = { musicAmount: 0.45, sustain: 0.25, fillRate: 300, musicFocus: 0.8, musicTrail: 2 }
 
 const rnd = () => Math.random() - 0.5
@@ -360,9 +359,9 @@ export class OrganismEngine implements Engine, OrganismHost {
   controls: EngineControl[] = [
     { key: 'species', label: 'species choice (from the toggled shapes below)', min: 0, max: SPECIES_MODES.length - 1, step: 1, value: 2, options: SPECIES_MODES },
     ...SPECIES.map((sp, i) => ({ key: `sp:${i}`, label: sp.name, icon: sp.icon, min: 0, max: 1, step: 1, value: sp.soft || sp.optIn ? 0 : 1 })),
-    { key: 'cohesion', label: 'cohesion (spawn near / graft onto / pull together)', min: 0, max: 1, step: 0.02, value: 0.1 },
-    { key: 'bounds', label: 'bounds when there is no shell', min: 0, max: 1, step: 1, value: 0, options: ['sphere of the organism size', 'none — grow forever'] },
-    { key: 'size', label: 'organism size (the sphere above, and where growth is pulled back)', min: 4, max: 60, step: 1, value: 14 },
+    { key: 'cohesion', label: 'grow together (new notes start near, or on, what is already there)', min: 0, max: 1, step: 0.02, value: 0.1 },
+    { key: 'bounds', label: 'space to grow in (when there is no 3D model)', min: 0, max: 1, step: 1, value: 0, options: ['sphere of the organism size', 'none — grow forever'] },
+    { key: 'size', label: 'size of that space (growth is pulled back at its edge)', min: 4, max: 60, step: 1, value: 14 },
     { key: 'shell', label: 'shell', min: 0, max: BASE_SHELLS.length - 1, step: 1, value: 0, options: [...BASE_SHELLS] },
     { key: 'shellSize', label: 'shell size', min: 2, max: 14, step: 0.5, value: 6 },
     { key: 'shellMode', label: 'shell mode', min: 0, max: 2, step: 1, value: 0, options: ['contain (growth bounces inside)', 'skin (growth builds the surface)', 'nerves (nervous system + veins under the skin)'] },
@@ -378,19 +377,19 @@ export class OrganismEngine implements Engine, OrganismHost {
     { key: 'shellCycleBeat', label: 'shell cycle: wait for the next bar (0 / 1)', min: 0, max: 1, step: 1, value: 1 },
     { key: 'shellCycleSize', label: 'shell cycle: randomise the size too (0 / 1)', min: 0, max: 1, step: 1, value: 1 },
     { key: 'speed', label: 'growth speed', min: 0.2, max: 3, step: 0.05, value: 1 },
-    { key: 'musicAmount', label: 'growth per musical event (speed and segments / s)', min: 0.1, max: 2, step: 0.05, value: MUSIC_SHOW.musicAmount },
+    { key: 'musicAmount', label: 'growth per note (how much each note or hit grows)', min: 0.1, max: 2, step: 0.05, value: MUSIC_SHOW.musicAmount },
     { key: 'musicFocus', label: 'highlight new / dim old growth (0 = off)', min: 0, max: 1, step: 0.05, value: MUSIC_SHOW.musicFocus },
     { key: 'musicTrail', label: 'fresh trail: seconds new growth stays bright', min: 0.5, max: 8, step: 0.5, value: MUSIC_SHOW.musicTrail },
     { key: 'thickness', label: 'thickness', min: 0.2, max: 4, step: 0.05, value: 1 },
-    { key: 'nodes', label: 'node size', min: 0, max: 3, step: 0.05, value: 1 },
+    { key: 'nodes', label: 'knot size (the beads along a branch)', min: 0, max: 3, step: 0.05, value: 1 },
     { key: 'length', label: 'segment length', min: 0.3, max: 3, step: 0.05, value: 1 },
     { key: 'branch', label: 'branchiness', min: 0, max: 3, step: 0.05, value: 1 },
     { key: 'wiggle', label: 'wiggle', min: 0, max: 3, step: 0.05, value: 1 },
-    { key: 'lignify', label: 'seconds until growth is permanent', min: 0, max: 6, step: 0.1, value: 1.6 },
+    { key: 'lignify', label: 'hold to keep (seconds a note is held before its growth stays)', min: 0, max: 6, step: 0.1, value: 1.6 },
     { key: 'sustain', label: 'keep growing after release (s) — makes short notes big', min: 0, max: 10, step: 0.1, value: MUSIC_SHOW.sustain },
     { key: 'fillRate', label: 'new segments per second (0 = as fast as it can)', min: 0, max: 8000, step: 100, value: MUSIC_SHOW.fillRate },
     { key: 'maxLive', label: 'growths building at once (older ones finish early)', min: 2, max: 120, step: 1, value: 24 },
-    { key: 'join', label: 'attraction / fusing', min: 0, max: 2, step: 0.05, value: 1 },
+    { key: 'join', label: 'fusing (tips reach for each other and join)', min: 0, max: 2, step: 0.05, value: 1 },
     { key: 'retract', label: 'retract speed', min: 0.2, max: 4, step: 0.05, value: 1 },
     { key: 'camMode', label: 'camera', min: 0, max: CAM_MODES.length - 1, step: 1, value: CAM.framed, options: [...CAM_MODES] },
     { key: 'orbit', label: 'camera speed', min: 0, max: 2, step: 0.05, value: 0.5 },
@@ -419,7 +418,7 @@ export class OrganismEngine implements Engine, OrganismHost {
     { key: 'speedReact', label: 'growth speed follows the energy', min: 0, max: 1, step: 0.05, value: 0.6 },
     { key: 'bloom', label: 'bloom strength (0 = off; follows the sustained energy)', min: 0, max: 2, step: 0.05, value: 0.8 },
     { key: 'bloomThreshold', label: 'bloom threshold (only brighter glows: tips, flares, pulses; kept above a light sky)', min: 0, max: 3, step: 0.05, value: 0.7 },
-    { key: 'toneMap', label: 'tone mapping (ACES becomes neutral on a light world)', min: 0, max: TONE_MAPS.length - 1, step: 1, value: 2, options: TONE_MAPS },
+    { key: 'toneMap', label: 'tone mapping (ACES becomes neutral on a light world)', min: 0, max: TONE_MAPS.length - 1, step: 1, value: 3, options: TONE_MAPS },
     { key: 'exposure', label: 'exposure', min: 0.2, max: 3, step: 0.05, value: 1 },
     { key: 'rim', label: 'rim light: edges glow in the growth colour (treble opens it)', min: 0, max: 2, step: 0.05, value: 0.8 },
     { key: 'env', label: 'environment', min: 0, max: 3, step: 1, value: 0, options: ['none', 'floor', 'cave', 'floor + shadows'] },
@@ -468,7 +467,7 @@ export class OrganismEngine implements Engine, OrganismHost {
   /** camera modes, framing, manual navigation, lock (organism/camera.ts) */
   private readonly cam = new CameraRig(this.camera, this.controls)
   /** what the rig reads each frame (one object, refreshed in place) */
-  private readonly camIn: CameraInput = { segs: [], young: [], plants: [], shellLean: 1, minRadius: 2, hitEnv: 0, bassS: 0, wild: 0, gesture: null, size: 14, ref: null, surface: new Float32Array(0), surfaceN: 0, surfaced: (p) => this.soft.owns(p) }
+  private readonly camIn: CameraInput = { segs: [], young: [], plants: [], shellLean: 1, minRadius: 2, hitEnv: 0, bassS: 0, wild: 0, ref: null, surface: new Float32Array(0), surfaceN: 0, surfaced: (p) => this.soft.owns(p) }
   /** picture / video / camera reference (organism/reference.ts) */
   private readonly ref = new ReferenceGuide(this.controls, {
     writeSeg: (s) => this.writeSeg(s),
@@ -558,8 +557,6 @@ export class OrganismEngine implements Engine, OrganismHost {
   private floor: THREE.Mesh | null = null
   private ceiling: THREE.Mesh | null = null
   private sustain = 0
-  private gesture: Gesture | null = null
-  private repel: THREE.Vector3 | null = null
   onEvent?: (kind: 'fuse' | 'burst' | 'spawn', pitch: number, velocity: number) => void
   lockQuality = false
   private seasonPhase = -1
@@ -1188,10 +1185,6 @@ export class OrganismEngine implements Engine, OrganismHost {
       this.renderer.setPixelRatio(px)
       this.resize()
     }
-  }
-
-  setGesture(g: Gesture | null) {
-    this.gesture = g
   }
 
   canvasEl() {
@@ -2234,12 +2227,6 @@ export class OrganismEngine implements Engine, OrganismHost {
     out.y -= sp.gravity * 0.35
     // the pitch layout's register: bass reaches down, treble up
     if (p.lift) out.y += p.lift
-    if (this.repel) {
-      const away = this.v2.subVectors(tip.pos, this.repel)
-      const dl = away.length()
-      const R = ctl(this.controls, 'size') * 0.5
-      if (dl < R && dl > 1e-3) out.addScaledVector(away.divideScalar(dl), 1.2 * (1 - dl / R))
-    }
     // attraction to other growths' endpoints (fusing); cohesion widens the reach
     const join = ctl(this.controls, 'join') * sp.join
     // not for a shoot's first two segments: a grafted note starts ON its host's joint, and fused
@@ -2998,8 +2985,6 @@ export class OrganismEngine implements Engine, OrganismHost {
     ci.hitEnv = this.hitEnv
     ci.bassS = this.bassS
     ci.wild = wild
-    ci.gesture = this.gesture
-    ci.size = ctl(this.controls, 'size')
     ci.ref = this.ref.box()
     ci.surface = this.soft.samples
     ci.surfaceN = this.soft.sampleN
@@ -3017,13 +3002,6 @@ export class OrganismEngine implements Engine, OrganismHost {
       for (const s of this.segs) if (this.v2.subVectors(s.a, this.cam.pos).dot(this.cam.heading) < -25) behind.push(s)
       for (const s of behind) this.removeSeg(s)
       if (behind.length) this.prunePlants((p) => p.held || p.segs.length > 0)
-    }
-    // gestures: an open palm repels growth (head parallax and pinch-orbit are the camera's)
-    this.repel = null
-    const gs = this.gesture
-    if (gs && gs.present) {
-      const right = this.v3.crossVectors(this.cam.fwd, Y_AXIS).normalize()
-      for (const h of gs.hands) if (!h.pinch && h.open) this.repel = new THREE.Vector3().copy(this.center).addScaledVector(right, h.x * ci.size * 0.8).addScaledVector(Y_AXIS, h.y * ci.size * 0.6)
     }
     // light + colour react: bass warms the sky, treble opens the rim, sustained energy fogs and blooms
     const react = ctl(this.controls, 'lightReact')

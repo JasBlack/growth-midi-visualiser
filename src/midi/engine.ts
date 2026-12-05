@@ -1,6 +1,5 @@
 import type { MusicState } from './music'
 import type { Palette } from './color'
-import type { Gesture } from './vision'
 import type { VideoField } from './videoField'
 
 /** Knobs shared by every engine, driven from the side panel + auto-modulation. */
@@ -14,10 +13,6 @@ export interface GlobalParams {
   growth: number
   /** Decay / fade of old material (0 = accumulate forever, 1 = fast fade). */
   decay: number
-  /** Replication / symmetry folds. 0 = automatic (from polyphony). */
-  symmetry: number
-  /** Effective symmetry after auto-resolution (filled by main each frame). */
-  symmetryNow: number
   /** Effective zoom after auto-modulation (filled by main each frame). */
   zoomNow: number
   /** Effective rotation angle in radians (filled by main each frame). */
@@ -70,11 +65,9 @@ export interface Engine {
   onStatus?: (msg: string) => void
   /** Optional: the engine reports structural events (fuse, burst, spawn) — used for sound-back. */
   onEvent?: (kind: 'fuse' | 'burst' | 'spawn', pitch: number, velocity: number) => void
-  /** Optional: head / hand gesture state each frame (null when tracking is off). */
-  setGesture?(g: Gesture | null): void
   /** Optional: render one frame at `scale` × the current resolution and return it as a PNG. */
   snapshot?(scale: number): Promise<Blob | null>
-  /** The canvas the engine draws to (for recording / casting). */
+  /** The canvas the engine draws to (for recording). */
   canvasEl?(): HTMLCanvasElement | null
   /** Optional: grow a string as letterforms (typography). */
   growText?(text: string): void

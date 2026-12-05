@@ -17,7 +17,6 @@ import * as THREE from 'three'
 import type { EngineControl, GlobalParams } from '../../engine'
 import { ctl } from '../../engine'
 import type { MusicState } from '../../music'
-import type { Gesture } from '../../vision'
 import type { Plant, Seg, Tip } from './types'
 
 /** The saved value is the index: never reorder, only append (presets, ?cam=). 6-8 keep their v0.17-v0.19 meaning. */
@@ -153,9 +152,6 @@ export interface CameraInput {
   hitEnv: number
   bassS: number
   wild: number
-  gesture: Gesture | null
-  /** organism size (gesture parallax scale) */
-  size: number
   /** the 3D reference while it guides growth: the framing keeps all of it in view */
   ref: RefBox | null
   /** points on surfaces drawn instead of segments (soft species, xyz triples): every one stays in view */
@@ -166,7 +162,7 @@ export interface CameraInput {
 }
 
 export class CameraRig {
-  /** the smoothed camera path: no music offsets, no gesture parallax */
+  /** the smoothed camera path: no music offsets */
   readonly pos = new THREE.Vector3(0, 2, 12)
   readonly look = new THREE.Vector3()
   /** where the drawn view faces (growth placed ahead of the camera uses it) */
@@ -250,7 +246,6 @@ export class CameraRig {
   private joltEnv = 0
   private bassEnv = 0
   private readonly off = new THREE.Vector3()
-  private pinchX: number | null = null
   private lockPose: { pos: THREE.Vector3; look: THREE.Vector3; up: THREE.Vector3; near: number } | null = null
   /** the drawn pose before transient offsets (what a lock freezes) */
   private readonly rPos = new THREE.Vector3(0, 2, 12)
@@ -601,20 +596,6 @@ export class CameraRig {
     if (!calm && mode >= CAM.tipGlide && mode <= CAM.wide) off.addScaledVector(this.v1.subVectors(rLook, rPos), 0.07 * this.bassEnv)
     cam.position.copy(rPos).add(off)
 
-    // gestures: head parallax moves the drawn camera, a pinch-drag orbits (an open palm is the engine's)
-    const gs = w.gesture
-    if (gs && gs.present) {
-      const right = this.v1.crossVectors(this.fwd, Y_AXIS).normalize()
-      cam.position.addScaledVector(right, gs.head.x * w.size * 0.18).addScaledVector(Y_AXIS, gs.head.y * w.size * 0.12)
-      let pinching = false
-      for (const h of gs.hands) {
-        if (!h.pinch) continue
-        pinching = true
-        if (this.pinchX !== null) this.theta += (h.x - this.pinchX) * 2.5
-        this.pinchX = h.x
-      }
-      if (!pinching) this.pinchX = null
-    }
     cam.lookAt(rLook)
     // fly-through modes pass through thick growth: a bigger near plane. Close circling shots scale it.
     const near = mode === CAM.orbit ? 0.05 : mode === CAM.flight ? FLY_NEAR : mode >= CAM.tipGlide ? clamp(Math.round(rPos.distanceTo(rLook) * 2) / 100, 0.05, 0.4) : 0.4

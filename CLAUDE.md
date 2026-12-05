@@ -16,7 +16,6 @@ records clean MP4/WebM in the browser.
   `navigator.gpu` is missing), **TSL** node materials for all shaders, `RenderPipeline` + BloomNode.
 - **three-mesh-bvh** — fast raycasts against loaded 3D models (shell/skin modes).
 - **mp4-muxer / webm-muxer** + **WebCodecs** — recording (H.264+AAC MP4 or VP9+Opus WebM).
-- **@mediapipe/tasks-vision** — optional webcam gestures (assets vendored by `yarn vendor`).
 - **Vitest 3** — unit tests for pure logic (`src/**/*.test.ts`, Node environment).
 - Web MIDI, Web Audio (AudioWorklet PCM tap), File System Access (optional streaming of recordings).
 - Package manager: **Yarn 1** (`packageManager: yarn@1.22.22`). No backend, no database.
@@ -25,14 +24,16 @@ records clean MP4/WebM in the browser.
 
 ```
 index.html                    UI markup + CSS, inline (JAS.BLACK console look, docs/ui-ref/DESIGN.md): top bar,
-                              easy steps (left), stage well, console column (right); tiers via data-tier
+                              basics column (left), stage well, tabbed settings column (right); on a phone
+                              (html[data-phone], set by a head script) the same sections sit in a pull-up
+                              sheet under the stage, one tab at a time
 src/vite-env.d.ts
 src/midi/
   main.ts                     app wiring: inputs, panel/widgets, ctls map, presets + morph, CC learn,
                               recording/stills, render loop, URL params, window.__viz debug handle
-  engine.ts                   Engine interface every visual engine implements (controls, frame, …)
+  engine.ts                   Engine interface the Organism implements (controls, frame, …)
   engines/
-    organism.ts               OrganismEngine — the main engine (~3.1k lines): species table, plants/
+    organism.ts               OrganismEngine — the only engine (~3.1k lines): species table, plants/
                               segments/tips, growth/retract/fusion, instanced meshes, render
     organism/                 feature modules plugged into OrganismEngine via feature.ts hooks:
       types.ts feature.ts       shared types; OrganismFeature hook interface
@@ -46,30 +47,28 @@ src/midi/
       tips.ts                   tip markers (built-in shapes, PNG/OBJ upload)
       quality.ts                adaptive quality tiers
       haze.ts flight.ts debris.ts  "Webs" look: high-key haze world, flight content, debris particles
-    reactionDiffusion.ts branching.ts cells.ts crystal3d.ts   other (simpler) engines
   shaders.ts materials.ts     TSL growth/env shaders, reactify() (swell/flash/emphasis/rim/breath/fog)
   music.ts beat.ts arcs.ts    MusicClock/MusicState, tempo tracking, energy arcs (build/drop/breakdown)
   inputMidi.ts inputAudio.ts  Web MIDI + keyboard piano; audio file/mic/tab input, onset detection, stems
   audioCtx.ts pcmTap.ts       one shared 48 kHz AudioContext, recording buses, AudioWorklet PCM tap
   recorder.ts recordUi.ts     WebCodecs recorder (CFR, fixed capture size), Output panel logic
-  looks.ts simpleUi.ts macros.ts   authored looks, Simple-mode card, macro knobs
+  looks.ts simpleUi.ts macros.ts   authored looks, the basics panels (look / feel / camera / shape), macro knobs
+  demo.ts                     the built-in demo tune (pushes notes into the clock like the keyboard)
   ui/                         dom.ts (LED-key state, fader fill) knob.ts (LED-ring knob over a range input)
                               theme.ts (light/dark) reset.ts (right-click a setting: back to its default)
                               lookTiles.ts (look thumbnails) toast.ts
+                              tabs.ts (tabs, folding sections, the phone's sheet) label.ts (name + small print)
                               pianoKeys.ts (on-screen keyboard under the stage: touch/mouse, multi-finger, glissando)
-  keys.ts panelSearch.ts storage.ts presets.ts synth.ts cast.ts vision.ts videoField.ts color.ts version.ts
-src/vision/                   MediaPipe face/hand landmarker wrapper
+  keys.ts panelSearch.ts storage.ts presets.ts synth.ts videoField.ts color.ts version.ts
 public/                       copied to dist/ as is: og.jpg (1200×630 link-preview card), favicon-32.png,
                               apple-touch-icon.png; the SVG icon is inline in index.html (works offline)
 scripts/
   release.mjs                 builds single-file HTML + README.txt + launchers + zip (Node zlib)
-  vendor.mjs                  copies MediaPipe runtime/models into public/mediapipe (gitignored)
   launch.py                   local static server used by the shipped start scripts (port 8765)
   test-server.py              test helper: static server + POST /?name=… to save uploaded recordings
 docs/
   FEATURES.md                 full user-facing feature guide and release notes
-  v20-plan/                   analysis + plans that produced v0.20–v0.21 (MASTER_PLAN.md, specs, audits)
-  v19-dist/                   readable sources/notes of v0.15.1–v0.19.0 (historic patched-bundle lineage)
+  ui-ref/                     the JAS.BLACK console look (DESIGN.md)
   webs-ref/                   reference frames + plan for the Webs / flight look
 ```
 
@@ -79,9 +78,8 @@ docs/
 yarn              # install
 yarn dev          # dev server, http://localhost:5180 (.claude/launch.json runs this)
 yarn build        # tsc --noEmit + vite build + scripts/release.mjs
-yarn test         # vitest run (~1 s, 121 tests)
+yarn test         # vitest run (~2 s, 130 tests)
 yarn run check    # tsc + vitest  (note: bare `yarn check` is Yarn 1's own integrity command)
-yarn vendor       # MediaPipe assets → public/mediapipe (only needed for webcam gestures)
 yarn preview      # serve the built dist/
 ```
 
@@ -98,37 +96,37 @@ Also distributed as the release zip / single HTML file that users open locally
 `http://localhost:8765/`). Any static host works (built with relative `base: './'`); it must be HTTPS
 or localhost because MIDI, microphone, camera and screen capture need a secure context. For live
 shows it is captured into OBS as a Browser Source (`?ui=0` hides the panel; "copy capture URL" in the
-panel). Casting over WHIP to a user-supplied mediamtx URL is optional.
+panel).
 
 ## Environment variables / secrets
 
 None. The app reads no env vars and has no API keys. `.env.example` exists only to document that.
-User-entered values (e.g. a WHIP cast URL) are typed into the panel at runtime and kept in
-`localStorage`.
+Settings are made in the panel at runtime and kept in `localStorage`.
 
-## Current status (v0.22.1, 2026-10-21)
+## Current status (v0.26.0, 2026-12-05)
 
 **Works (verified in Chrome on Windows):** Organism engine with all looks (Roots, Coral, Neural,
-Crystal, Liquid, Silk, Webs, Webs night); Simple/Advanced panel, settings search, macros, presets,
+Crystal, Liquid, Silk, Webs, Webs night); one panel (basics + tabs), settings search, macros, presets,
 MIDI CC learn; MIDI + keyboard + audio file/mic/tab input; note ignition, conduction pulses, music
 breath, Director and Flight cameras; picture/video reference growth; soft species, materials, tip
 shapes; recording — ffprobe-verified H.264 High 1920×1080, moov-first, exact CFR 30 fps, AAC 48 kHz;
-stills; adaptive quality; WebGL2 fallback spot-checked; 121 unit tests pass.
+stills; adaptive quality; WebGL2 fallback spot-checked; 130 unit tests pass. v0.26's layout (desktop,
+phone portrait and landscape), demo tune and new defaults were checked in headless Chromium only.
 
 **Known issues:**
 - Small dark notches where tube segments join — very visible up close in Flight. Planned fix:
-  seamless mitered tubes (docs/v20-plan/k1-visual-music.md, Idea 11).
+  seamless mitered tubes.
 - Webs look is sparser than its reference, and big ribbons pass the lens less often.
 - Music breath can draw large structures back to their core in quiet passages (tune the `breath`
   control or `BREATH_ARC` in shaders.ts).
 - 1440p60 recording exceeds some machines' encoders (frames dropped; reported in the status line).
 
-**Not verified:** macOS (Quick Look playback of recordings, start-mac.command, audio sync with the
-Mac AAC encoder), real MIDI hardware (sustain pedal, DAW clock, hot-unplug), WHIP casting and webcam
-gestures since v0.15, Safari/Firefox beyond the WebGL2 spot checks.
+**Not verified:** the phone layout on a real phone (iOS Safari, Android Chrome); macOS (Quick Look playback of recordings, start-mac.command, audio sync with the
+Mac AAC encoder), real MIDI hardware (sustain pedal, DAW clock, hot-unplug), Safari/Firefox beyond the
+WebGL2 spot checks.
 
-**Unfinished / next:** seamless tubes; Stage 3 of docs/v20-plan/MASTER_PLAN.md (GPU-compact segments,
-shader-side motion, scene bank + crossfader, perform HUD). `organism.ts` is still large; new work
+**Unfinished / next:** seamless tubes; GPU-compact segments, shader-side motion, a scene bank with a
+crossfader, a perform HUD. `organism.ts` is still large; new work
 should go into `organism/` feature modules.
 
 ## Decisions, gotchas, context
@@ -149,16 +147,28 @@ should go into `organism/` feature modules.
   knobs, switches, lists) go back to the control's default via `resetCtl` in main.ts and
   **Shift+right-click stays MIDI learn**; every other setting (input mode, pattern, camera style, toggle
   keys, selects, checkboxes) goes back to its state when the page loaded (`ui/reset.ts`). Looks, draw-a-
-  source intents, the easy|console switch, the seek bar and action keys keep the browser menu
+  source intents, the tabs, the seek bar and action keys keep the browser menu
   (`data-noreset`). Under the stage, the family key-hint bar (`.keys`, as in Align): real shortcuts
-  only, hidden on touch phones and narrow screens. Numbered step badges stay: Growth has an easy mode.
+  only, hidden on touch phones and narrow screens.
+- **One layout (v0.26):** there is no easy / console split and there are no numbered steps. Every
+  panel is a `<section class="sec panel" data-tab="…">` inside `#sheetBody`; `ui/tabs.ts` marks the
+  current tab for the desktop (`tab-d` / `on-d`) and the phone (`tab-m` / `on-m`) at once and the CSS
+  picks (`html[data-phone]` vs `html:not([data-phone])`), so no script asks which layout is showing.
+  Engine control groups map to tabs and plain titles in `GROUP_TAB` / `GROUP_INFO` (main.ts); a control
+  label is split into a name and small print by `ui/label.ts` (" — " or a trailing "(…)"), so write
+  new labels that way. A new setting goes into an existing tab; do not add a second button for
+  something a panel already does.
+- **First run:** the Roots look, a welcome card on the empty stage and the demo tune (`demo.ts`).
+  Defaults are judged with the demo playing: a look must be worth looking at after 20 s of it.
+  Palette values are **linear light** (they display much paler than the numbers read), species
+  `brighten` mixes toward white, and tone mapping is neutral by default (ACES greys saturated colour).
 - **Versioning:** bump `src/midi/version.ts` AND `package.json` by hand per release; tag `vX.Y.Z`.
 - **GPU uploads:** instance data is uploaded via coalesced dirty ranges (`organism/uploads.ts`).
   Never call `clearUpdateRanges()` on ranges three hasn't uploaded yet — that bug made branches
   render black. `StorageInstancedBufferAttribute` is used only on WebGPU (uniform path caps at 64 KB).
 - **Recording:** must stay WebCodecs + muxer (frame n stamped n/fps, fixed capture size, AudioWorklet
   PCM). An earlier MediaRecorder version produced fragmented, variable-frame-rate files that Quick
-  Look/VLC/Resolve rejected (evidence in docs/v20-plan/evidence-recording.md).
+  Look/VLC/Resolve rejected.
 - **Bloom / stills:** `RenderPipeline` renders the scene pass once per animation frame unless forced;
   stills therefore render explicitly (see `ensureBloom` in organism.ts).
 - **Testing in an automated/hidden browser:** a hidden tab pauses `requestAnimationFrame`. Drive
@@ -166,8 +176,12 @@ should go into `organism/` feature modules.
   __viz.engine.frame(__viz.clock.state, __viz.g)`; play notes with `KeyboardEvent` keydown/keyup on
   `window` (keys a…k, `shiftKey: true`). Recording needs a visible tab (real rAF).
 - **Single-file HTML must work offline:** no CDNs or runtime fetches (the AudioWorklet is inlined
-  via a Blob URL). MediaPipe gestures only work in the folder build after `yarn vendor`.
+  via a Blob URL).
 - **Dev environment so far:** Windows 11, Git Bash; expect CRLF warnings from git.
 - **History:** v0.15.1–v0.19.0 were made outside this repo by patching the minified bundle; v0.20.0
-  ported all of it back into TypeScript. Commit messages and docs/v20-plan record why each change was
-  made.
+  ported all of it back into TypeScript. Commit messages record why each change was made.
+- **Cut in v0.26 (do not bring back without being asked):** the four older patterns
+  (reaction-diffusion, branching, cells, crystal) with the pattern picker and mirror folds, WHIP
+  casting, webcam gestures (MediaPipe) and the developer folders `docs/v19-dist` and `docs/v20-plan`.
+  All of it is in git history before v0.26.0. Stored settings from those features are dropped on load
+  (`uiMode`, `symmetry`, `castUrl`); a preset saved with a removed pattern says so instead of loading.

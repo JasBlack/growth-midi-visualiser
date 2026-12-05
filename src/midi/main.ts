@@ -1,7 +1,7 @@
-// Entry for midi.html: wires inputs (Web MIDI / computer keyboard / audio
+// Entry: wires inputs (Web MIDI / computer keyboard / audio
 // file / mic) into the shared MusicClock, drives the selected growth engine
 // every frame with auto-modulated global params, and owns the panel, HUD,
-// presets + morph, MIDI CC learn, recording, casting, sound-back, gestures
+// presets + morph, MIDI CC learn, recording, sound-back
 // and performance mode.
 
 import { MusicClock, pitchClass, octave, type NoteSource } from './music'
@@ -10,24 +10,17 @@ import { AudioInput } from './inputAudio'
 import { PALETTES } from './color'
 import type { Engine, EngineAction, EngineControl, GlobalParams } from './engine'
 import { ctl } from './engine'
-import { ReactionDiffusionEngine } from './engines/reactionDiffusion'
-import { BranchingEngine } from './engines/branching'
-import { CellsEngine } from './engines/cells'
-import { Crystal3dEngine } from './engines/crystal3d'
 import { OrganismEngine, FRAME_CAPS } from './engines/organism'
 import { loadPresets, savePresets, Morph, SLOTS, type Preset } from './presets'
 import { snapshot, download, stamp } from './recorder'
 import { setupRecording, loadRecSettings, REC_DEFAULTS, type RecSettings } from './recordUi'
 import { audioContext, recordingStream, unlockAudio } from './audioCtx'
-import { Caster } from './cast'
 import { SoundBack, Instrument, INSTRUMENTS } from './synth'
 
 /** the instrument the keys sound by default (an electric piano) */
 const KEYS_SOUND = INSTRUMENTS.indexOf('keys')
-import { GestureInput } from './vision'
 import { VideoField } from './videoField'
 import { VERSION } from './version'
-import { ANIMATED_START } from './shaders'
 import { classifyTarget, controlOwnsKey, focusedByKeyboard, ignoredKey, trackFocusOrigin } from './keys'
 import { PanelSearch } from './panelSearch'
 import { readStored, writeStored } from './storage'
@@ -39,6 +32,9 @@ import { makeKnob } from './ui/knob'
 import { asTheme, setupTheme, applyTheme, type Theme } from './ui/theme'
 import { setupResetMenu, rememberDefaults } from './ui/reset'
 import { toast } from './ui/toast'
+import { Tabs, foldable, setupFolds, setupSheet } from './ui/tabs'
+import { splitLabel } from './ui/label'
+import { Demo } from './demo'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -52,12 +48,11 @@ const clock = new MusicClock()
 const midi = new MidiInput(clock)
 const piano = new KeyboardPiano(clock)
 const audio = new AudioInput(clock)
-const caster = new Caster()
 const sound = new SoundBack()
 const instrument = new Instrument()
-const gestures = new GestureInput()
 const videoField = new VideoField()
 const morph = new Morph()
+const demo = new Demo(clock)
 const search = new PanelSearch($<HTMLInputElement>('controlSearch'), $('searchHelp'), $('panel'))
 
 type Mode = 'midi' | 'file' | 'mic' | 'tab'
@@ -71,7 +66,6 @@ interface Settings extends SimpleSettings {
   zoomReact: number
   growth: number
   decay: number
-  symmetry: number
   rotSpeed: number
   beatZoom: number
   beatPalette: number
@@ -79,7 +73,6 @@ interface Settings extends SimpleSettings {
   /** MIDI CC number → control id (g:key or e:engine:key) */
   ccMap: Record<string, string>
   soundBack: boolean
-  castUrl: string
   openSecs: Record<string, boolean>
   instrument: number
   /** the last sounding instrument, for the keyboard bar's sound key */
@@ -99,6 +92,11 @@ interface Settings extends SimpleSettings {
   keysSound: boolean
   /** the v0.24.2 spread-out defaults have been applied in this browser */
   spreadOut: boolean
+  /** the v0.26 colour defaults have been applied in this browser */
+  colour26: boolean
+  /** the settings tab on show: the desktop's right column, and the phone's sheet */
+  tab: string
+  tabPhone: string
 }
 const LS = 'midiviz_settings_v3'
 const settings: Settings = {
@@ -108,14 +106,12 @@ const settings: Settings = {
   zoomReact: 0.5,
   growth: 1,
   decay: 0.15,
-  symmetry: 1,
   rotSpeed: 0,
   beatZoom: 0,
   beatPalette: 0,
   engineCtl: {},
   ccMap: {},
   soundBack: false,
-  castUrl: '',
   openSecs: {},
   instrument: KEYS_SOUND,
   instLast: KEYS_SOUND,
@@ -124,7 +120,6 @@ const settings: Settings = {
   rec: { ...REC_DEFAULTS },
   audioSens: 0.5,
   theme: 'dark',
-  uiMode: 'simple',
   look: '',
   macros: neutralMacros(),
   macroBase: {},
@@ -134,6 +129,9 @@ const settings: Settings = {
   pianoKeys: true,
   keysSound: false,
   spreadOut: false,
+  colour26: false,
+  tab: 'grow',
+  tabPhone: 'look',
 }
 /** The authored values, before this browser's stored settings are merged in (right-click resets to these). */
 const SETTING_DEFAULTS: Readonly<Record<string, unknown>> = { ...settings }
@@ -148,7 +146,11 @@ let organismUntouched = true
   delete (settings as unknown as Record<string, unknown>).recFormat
   const unit = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d)
   settings.audioSens = unit(settings.audioSens, 0.5)
-  settings.uiMode = settings.uiMode === 'advanced' ? 'advanced' : 'simple'
+  // v0.26: one panel (no easy / console tiers), the Organism only (no mirror folds), no WHIP cast
+  for (const gone of ['uiMode', 'symmetry', 'castUrl']) delete (settings as unknown as Record<string, unknown>)[gone]
+  if (typeof settings.tab !== 'string') settings.tab = 'grow'
+  if (typeof settings.tabPhone !== 'string') settings.tabPhone = 'look'
+  if (!settings.openSecs || typeof settings.openSecs !== 'object') settings.openSecs = {}
   settings.theme = asTheme(settings.theme)
   settings.look = typeof settings.look === 'string' ? settings.look : ''
   // v0.20's growth / detail macros: Energy and Complexity took them over, knob and MIDI mapping alike
@@ -186,6 +188,16 @@ let organismUntouched = true
     }
     settings.spreadOut = true
   }
+  // v0.26: old growth keeps its light and colour (highlight .5 → .3, age grading .6 → .25, neutral
+  // tone mapping instead of ACES); browsers that saved the old defaults get the new ones once
+  if (settings.colour26 !== true) {
+    const org = settings.engineCtl?.organism
+    for (const [key, was, now] of [['musicFocus', 0.5, 0.3], ['ageGrade', 0.6, 0.25], ['toneMap', 2, 3]] as const) {
+      if (org && org[key] === was) org[key] = now
+      if (settings.macroBase[`e:organism:${key}`] === was) settings.macroBase[`e:organism:${key}`] = now
+    }
+    settings.colour26 = true
+  }
 }
 audio.sensitivity = settings.audioSens
 let saveT = 0
@@ -220,8 +232,6 @@ const g: GlobalParams = {
   zoomReact: settings.zoomReact,
   growth: settings.growth,
   decay: settings.decay,
-  symmetry: settings.symmetry,
-  symmetryNow: 1,
   zoomNow: 1,
   rotNow: 0,
 }
@@ -258,7 +268,14 @@ function widget(host: HTMLElement, id: string, c: EngineControl, onChange: (v: n
   wrap.className = 'slider'
   const l = document.createElement('span')
   l.className = 'l'
-  l.textContent = c.label
+  // the name in front, what it does on a quieter line under it (a knob keeps its short name)
+  const [name, small] = opts.knob ? [c.label, ''] : splitLabel(c.label)
+  l.textContent = name
+  const h = small ? document.createElement('span') : null
+  if (h) {
+    h.className = 'h'
+    h.textContent = small
+  }
   const ccTag = document.createElement('span')
   ccTag.className = 'cc'
   l.appendChild(ccTag)
@@ -285,6 +302,7 @@ function widget(host: HTMLElement, id: string, c: EngineControl, onChange: (v: n
     b.onclick = () => ctl.set(c.value > 0 ? 0 : 1)
     show(c.value)
     wrap.append(l, b)
+    if (h) wrap.append(h)
     ctl = {
       id,
       c,
@@ -306,7 +324,9 @@ function widget(host: HTMLElement, id: string, c: EngineControl, onChange: (v: n
     })
     sel.value = String(c.value)
     sel.onchange = () => ctl.set(parseInt(sel.value))
-    wrap.append(l, sel)
+    wrap.append(l)
+    if (h) wrap.append(h)
+    wrap.append(sel)
     ctl = {
       id,
       c,
@@ -338,7 +358,11 @@ function widget(host: HTMLElement, id: string, c: EngineControl, onChange: (v: n
     if (knob) {
       wrap.classList.add('kn')
       wrap.append(knob.el, inp, l, v)
-    } else wrap.append(l, v, inp)
+    } else {
+      wrap.append(l, v)
+      if (h) wrap.append(h)
+      wrap.append(inp)
+    }
     const show = (n: number) => {
       c.value = n
       inp.value = String(n)
@@ -403,10 +427,6 @@ function refreshCcTags() {
 // ---------------------------------------------------------------- engines
 const ENGINES: (() => Engine)[] = [
   () => new OrganismEngine(),
-  () => new ReactionDiffusionEngine(),
-  () => new BranchingEngine(),
-  () => new CellsEngine(),
-  () => new Crystal3dEngine(),
 ]
 const ENGINE_META = ENGINES.map((f) => {
   const e = f()
@@ -457,7 +477,6 @@ async function mountEngine(idx: number, id: string) {
       ;(settings.engineCtl[e.id] ??= {})[key] = value
       save()
       if (key.startsWith('video')) syncReference()
-      if (key === 'shader') syncMaterial()
       macroMoved(`e:${e.id}:${key}`, value)
     }
     // GPU reset: a fresh engine with the saved controls instead of a black canvas (the growth is lost)
@@ -470,14 +489,10 @@ async function mountEngine(idx: number, id: string) {
     engine = e
     settings.engine = id
     save()
-    renderEngineButtons()
     renderEngineControls(e)
     simple.engineMounted() // its saved values may predate a macro move
     syncReference()
-    syncMaterial()
     cameraLabel()
-    $('blurb').textContent = e.blurb
-    $('hudEngine').textContent = e.name
   } catch (err) {
     setStatus(`engine failed: ${(err as Error).message}`)
   }
@@ -493,37 +508,36 @@ function inBatch(e: Engine | null, fn: () => void) {
   }
 }
 
-function renderEngineButtons() {
-  const host = $('engines')
-  host.innerHTML = ''
-  ENGINE_META.forEach((m, i) => {
-    const b = document.createElement('button')
-    b.type = 'button'
-    const name = document.createElement('span')
-    name.textContent = m.name
-    const k = document.createElement('kbd')
-    k.textContent = String(i + 1)
-    b.append(name, k)
-    b.title = `${m.name} — key ${i + 1}`
-    b.dataset.search = m.id
-    setPressed(b, engine?.id === m.id)
-    b.onclick = () => void selectEngine(m.id)
-    host.appendChild(b)
-  })
+/** An engine's control group → the tab it shows in (ui/tabs.ts); a simple engine's one group goes in grow. */
+const GROUP_TAB: Record<string, string> = {
+  Growth: 'grow', Settings: 'grow',
+  Species: 'species', 'Soft species': 'species', Stems: 'species',
+  React: 'react', Notes: 'react',
+  Camera: 'camera', Flight: 'camera',
+  'Model & shell': 'shape', Video: 'shape',
+  Look: 'light', Debris: 'light',
+  Life: 'more', Performance: 'more', More: 'more',
+}
+/** The group's title in the panel, where the engine's own name says less, and a line on what it is for. */
+const GROUP_INFO: Record<string, { title?: string; desc: string }> = {
+  Growth: { desc: 'How fast, thick and branchy each note grows, how long it stays and where it roots.' },
+  Species: { title: 'Shapes', desc: 'What a note grows as. A look picks these for you; switch on your own mix here.' },
+  'Soft species': { title: 'Soft shapes', desc: 'How the ribbons, jellies and silks wave and flow.' },
+  Stems: { title: 'Song parts', desc: 'With a song split into drums, bass and voice: the shape each part grows as.' },
+  React: { title: 'Beat & bass', desc: 'How hard the whole picture answers the beat: swelling, flashing, shaking.' },
+  Notes: { title: 'Each note', desc: 'What a single note does: its flare, its ring, the light it sends along the branches.' },
+  Camera: { title: 'Camera details', desc: 'Every camera move, its speed and how closely it follows new growth.' },
+  Flight: { desc: 'For the flight camera: its path and what appears along it.' },
+  'Model & shell': { title: '3D model', desc: 'A 3D shape the growth fills or covers. Load your own in shape.' },
+  Video: { title: 'Picture & video', desc: 'How growth follows an open picture, video or camera.' },
+  Look: { title: 'Surface & light', desc: 'Materials, glow, bloom, the sky behind and the markers on the tips.' },
+  Debris: { desc: 'Flakes and dust drifting through the space.' },
+  Life: { title: 'Wild life', desc: 'Mutations, physics, seasons, words and automatic changes.' },
+  Performance: { title: 'Speed', desc: 'For a slow computer: lighter rendering and a smaller world.' },
 }
 
-/** Sections that start open the first time the panel is drawn. */
-const OPEN_BY_DEFAULT = new Set(['Growth', 'Species', 'Settings']) // Settings: a simple engine's only group
-
-/** Wire a <details> so its open/closed state is remembered. */
-function rememberSection(det: HTMLDetailsElement, key: string, fallback: boolean) {
-  det.open = settings.openSecs[key] ?? fallback
-  det.addEventListener('toggle', () => {
-    if (search.active) return // the search opens sections it matched; that is not the user's layout
-    settings.openSecs[key] = det.open
-    save()
-  })
-}
+/** The Organism's Growth controls a newcomer understands at a glance, shown before the rest of their group. */
+const FIRST = ['speed', 'thickness', 'branch', 'wiggle', 'length', 'nodes', 'sustain', 'lignify', 'retract', 'musicAmount']
 
 function renderEngineControls(e: Engine) {
   const host = $('engineControls')
@@ -535,17 +549,28 @@ function renderEngineControls(e: Engine) {
   const bodyFor = (name: string) => {
     const existing = bodies.get(name)
     if (existing) return existing
-    const det = document.createElement('details')
-    det.className = 'sec panel'
-    const sum = document.createElement('summary')
+    const info = GROUP_INFO[name]
+    const sec = document.createElement('section')
+    sec.className = 'sec panel'
+    sec.dataset.tab = GROUP_TAB[name] ?? 'more'
+    const sum = document.createElement('div')
+    sum.className = 'sum'
     const title = document.createElement('b')
-    title.textContent = name
+    title.textContent = info?.title ?? name
     sum.appendChild(title)
+    sec.appendChild(sum)
+    if (info) {
+      const d = document.createElement('p')
+      d.className = 'desc'
+      d.textContent = info.desc
+      sec.appendChild(d)
+    }
     const body = document.createElement('div')
     body.className = 'body'
-    det.append(sum, body)
-    host.appendChild(det)
-    rememberSection(det, `${e.id}:${name}`, OPEN_BY_DEFAULT.has(name))
+    sec.appendChild(body)
+    sec.dataset.search = name // the engine's own name still finds it
+    host.appendChild(sec)
+    foldable(sec, `${e.id}:${name}`, settings.openSecs)
     bodies.set(name, body)
     const acts = (e.actions ?? []).filter((a) => a.group === name)
     if (acts.length) {
@@ -556,7 +581,12 @@ function renderEngineControls(e: Engine) {
     }
     return body
   }
-  for (const c of e.controls) {
+  // the plain controls first (FIRST): the panel's order only, the engine's own list keeps its order
+  const rank = (c: EngineControl) => {
+    const i = FIRST.indexOf(c.key)
+    return i < 0 ? FIRST.length : i
+  }
+  for (const c of [...e.controls].sort((x, y) => rank(x) - rank(y))) {
     const id = `e:${e.id}:${c.key}`
     const group = c.group ?? 'Settings'
     const parent = bodyFor(group)
@@ -565,7 +595,6 @@ function renderEngineControls(e: Engine) {
       ;(settings.engineCtl[e.id] ??= {})[c.key] = n
       save()
       if (c.key.startsWith('video')) syncReference() // the quick controls show the same value
-      if (c.key === 'shader') syncMaterial()
       macroMoved(id, n)
     }
     if (c.icon) {
@@ -617,7 +646,7 @@ function renderEngineControls(e: Engine) {
       const row = document.createElement('div')
       row.className = 'row'
       const label = document.createElement('label')
-      label.textContent = 'load model '
+      label.textContent = 'load a 3D model '
       const inp = document.createElement('input')
       inp.type = 'file'
       inp.accept = '.glb,.gltf,.obj,.stl'
@@ -656,6 +685,7 @@ function renderEngineControls(e: Engine) {
       parent.append(row, note)
     }
   }
+  tabs.refresh() // the new sections take their tabs
   search.refresh() // an active search applies to the new sections too
 }
 
@@ -681,9 +711,8 @@ function renderGlobalControls() {
   const defs: (EngineControl & { apply: (n: number) => void })[] = [
     { key: 'zoom', label: 'zoom', min: 0.3, max: 4, step: 0.02, value: g.zoom, apply: (n) => (g.zoom = settings.zoom = n) },
     { key: 'zoomReact', label: 'zoom reacts to energy', min: 0, max: 1, step: 0.02, value: g.zoomReact, apply: (n) => (g.zoomReact = settings.zoomReact = n) },
-    { key: 'growth', label: 'growth speed', min: 0.1, max: 3, step: 0.05, value: g.growth, apply: (n) => (g.growth = settings.growth = n) },
+    { key: 'growth', label: 'overall growth speed', min: 0.1, max: 3, step: 0.05, value: g.growth, apply: (n) => (g.growth = settings.growth = n) },
     { key: 'decay', label: 'decay (0 = accumulate)', min: 0, max: 1, step: 0.02, value: g.decay, apply: (n) => (g.decay = settings.decay = n) },
-    { key: 'symmetry', label: 'mirror folds (1 = off, 0 = auto from chord)', min: 0, max: 8, step: 1, value: g.symmetry, apply: (n) => (g.symmetry = settings.symmetry = n) },
     { key: 'rotSpeed', label: 'rotation', min: -1, max: 1, step: 0.02, value: settings.rotSpeed, apply: (n) => (settings.rotSpeed = n) },
     { key: 'beatZoom', label: 'beat sync: zoom kick on the beat', min: 0, max: 1, step: 0.02, value: settings.beatZoom, apply: (n) => (settings.beatZoom = n) },
     { key: 'beatPalette', label: 'beat sync: next palette every bar (0 / 1)', min: 0, max: 1, step: 1, value: settings.beatPalette, apply: (n) => (settings.beatPalette = n) },
@@ -735,7 +764,7 @@ function snapshotPreset(): Preset {
   for (const [id, c] of ctls) if (id.startsWith('g:')) globals[id.slice(2)] = c.c.value
   const engineCtl: Record<string, number> = {}
   if (engine) for (const c of engine.controls) engineCtl[c.key] = c.value
-  return { name: `preset ${stamp().slice(11, 16)}`, palette: settings.palette, globals, engine: engine?.id ?? settings.engine, engineCtl, ...simple.snapshotMacros() }
+  return { name: `preset ${stamp().slice(11, 16)}`, palette: settings.palette, globals, engine: engine?.id ?? settings.engine, engineCtl, ...simple.snapshotMacros(), look: settings.look }
 }
 
 function renderPresets() {
@@ -745,14 +774,31 @@ function renderPresets() {
     const b = document.createElement('button')
     b.type = 'button'
     b.textContent = String(i + 1)
-    b.title = p ? `${p.name} — click load, shift+click overwrite` : 'empty — shift+click to save here'
+    b.title = p ? `${p.name} — click loads it · Shift+click (or press and hold) saves over it` : 'empty — click saves the settings as they are now'
     b.setAttribute('aria-label', `slot ${i + 1}${p ? `: ${p.name}` : ', empty'}${i === currentPreset ? ', loaded' : ''}`)
     // LED: violet = something saved here, green = the slot loaded
     b.className = (p ? 'full' : '') + (i === currentPreset ? ' on' : '')
-    b.onclick = (e) => (e.shiftKey ? savePreset(i) : void loadPreset(i))
+    // a full slot loads; an empty one saves. Saving over a full one: Shift+click, or press and hold (a finger has no Shift)
+    let held = 0
+    let saved = false
+    b.onpointerdown = () => {
+      saved = false
+      held = window.setTimeout(() => {
+        saved = true
+        savePreset(i)
+      }, 600)
+    }
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(held)
+    b.oncontextmenu = (e) => e.preventDefault() // a long press is a save, not a menu
+    b.onclick = (e) => {
+      if (saved) return
+      if (e.shiftKey || !presets[i]) savePreset(i)
+      else void loadPreset(i)
+    }
     host.appendChild(b)
   })
 }
+$('presetStatus').textContent = 'an empty slot saves · a full one loads · hold to save over it'
 
 /** Controls a random mix leaves alone: performance, output, and anything about the loaded model. */
 const NO_RANDOM = new Set([
@@ -777,7 +823,7 @@ function randomMix() {
   ctls.get('g:decay')?.set(+(Math.random() * 0.6).toFixed(2))
   ctls.get('g:rotSpeed')?.set(+((Math.random() - 0.5) * 0.6).toFixed(2))
   ctls.get('g:zoomReact')?.set(+Math.random().toFixed(2))
-  setStatus('wild mix — shift+click a preset slot to keep it')
+  setStatus('everything at random — save it in a slot (in look) if you like it')
 }
 function randomValues(e: Engine) {
   const icons = e.controls.filter((c) => c.icon)
@@ -795,14 +841,13 @@ function randomValues(e: Engine) {
   }
 }
 $('wildMix').onclick = randomMix
-$('randomMix').onclick = () => simple.surprise()
 
 function savePreset(i: number) {
   presets[i] = snapshotPreset()
   const stored = savePresets(presets)
   currentPreset = i
   renderPresets()
-  $('presetStatus').textContent = stored ? `saved slot ${i + 1}` : `slot ${i + 1} kept for this session only — browser storage is unavailable`
+  $('presetStatus').textContent = stored ? `saved in slot ${i + 1}` : `slot ${i + 1} kept for this session only — browser storage is unavailable`
   toast(stored ? `preset slot ${i + 1} saved` : `slot ${i + 1}: this session only`, stored ? 'ok' : 'err')
   if (!stored) $('storageNote').hidden = false
 }
@@ -810,7 +855,12 @@ function savePreset(i: number) {
 async function loadPreset(i: number, dur = 2) {
   const p = presets[i]
   if (!p) {
-    $('presetStatus').textContent = `slot ${i + 1} is empty — shift+click to save`
+    $('presetStatus').textContent = `slot ${i + 1} is empty`
+    return
+  }
+  // a slot saved with one of the older patterns (removed in v0.26): nothing here can show it
+  if (!ENGINE_META.some((e) => e.id === p.engine)) {
+    $('presetStatus').textContent = `save ${i + 1} was made with a pattern that is gone — hold the slot to save over it`
     return
   }
   currentPreset = i
@@ -826,11 +876,15 @@ async function loadPreset(i: number, dur = 2) {
   // the slot's knob positions come back with it; its values are made from its bases at those
   simple.recallMacros(p.macros, p.macroBase, values)
   applyValues(values, dur, true)
-  $('presetStatus').textContent = `loading slot ${i + 1} (${p.name})`
+  // the tile of the look the slot was saved from lights up (none for a slot older than v0.26)
+  settings.look = typeof p.look === 'string' ? p.look : ''
+  simple.syncLooks()
+  save()
+  $('presetStatus').textContent = `save ${i + 1} loaded`
 }
 
 /**
- * Set registry values (presets, looks, the Simple card, the macros): selects, toggles and whole
+ * Set registry values (presets, looks, the basics panels, the macros): selects, toggles and whole
  * steps at once in one engine batch, the rest eased over `dur` seconds. Unchanged values are
  * skipped. `owned`: the values already carry the macros, so neither they nor the eased values
  * on the way re-derive the macros' bases (a clamped or half-eased value would drift them).
@@ -922,6 +976,13 @@ midi.onDevices = (devs) => {
 }
 $<HTMLSelectElement>('midiDevice').onchange = (e) => midi.select((e.target as HTMLSelectElement).value)
 
+const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches
+const MODE_NOTE: Record<Mode, string> = {
+  midi: TOUCH ? 'Tap or slide on the keys under the picture. A MIDI keyboard works too.' : 'Play A–K on your computer keyboard, the keys under the picture or a MIDI keyboard.',
+  file: 'Open a song from your device, or drop audio files on the page (several make a playlist).',
+  mic: 'Whatever the microphone or line in hears grows the picture.',
+  tab: 'Chrome: share a tab that plays music (tick “share tab audio”).',
+}
 function setMode(m: Mode) {
   mode = m
   clock.allOff()
@@ -935,12 +996,12 @@ function setMode(m: Mode) {
   $('stemsRow').hidden = m === 'midi'
   $('audioSensRow').hidden = m === 'midi'
   $('transport').hidden = m !== 'file'
-  const label = m === 'midi' ? 'midi + keys' : m === 'file' ? 'audio file' : m === 'mic' ? 'line in' : 'tab audio'
-  $('hudInput').textContent = label
-  $('inputHint').textContent = label
+  $('inputHint').textContent = m === 'midi' ? 'you play' : m === 'file' ? 'a song' : m === 'mic' ? 'microphone' : 'tab sound'
+  $('modeNote').textContent = MODE_NOTE[m]
+  if (m !== 'midi') stopDemo()
   if (m === 'midi') {
     audio.stop()
-    setStatus('MIDI mode — plug in a controller or play the computer keyboard')
+    setStatus(TOUCH ? 'Tap the keys to grow' : 'Play the keys: A–K on your keyboard, the keys below or a MIDI keyboard')
   } else if (m === 'mic') {
     void audio.startMic($<HTMLSelectElement>('micDevice').value || undefined).then(refreshMics)
   } else if (m === 'tab') {
@@ -949,14 +1010,14 @@ function setMode(m: Mode) {
   else if (audio.pending !== 'file') {
     // a live mic / tab (or a prompt for one) ends here; a decode already in flight is left alone
     audio.stop()
-    if (!audio.resumeFile()) setStatus('choose an mp3 / wav / ogg (or drop one on the page)')
+    if (!audio.resumeFile()) setStatus('Choose a song (mp3, wav, m4a…) — or drop one on the page')
   }
 }
 $('modeMidi').onclick = () => setMode('midi')
 $('stems').onclick = () => {
   audio.stems = !audio.stems
   setPressed($('stems'), audio.stems)
-  setStatus(audio.stems ? 'stems on — drums / bass / voice / other each grow their own species (see Organism stem selects)' : 'stems off')
+  setStatus(audio.stems ? 'Split on — drums, bass, voice and the rest each grow their own shape (choose them in species → song parts)' : 'Split off')
 }
 const textIn = $<HTMLInputElement>('textIn')
 function growTyped() {
@@ -1023,7 +1084,6 @@ function setVideoStatus(s: string) {
 }
 /** A new source went live: guidance on, music-led. A failed or cancelled load changes nothing. */
 async function afterSourceOpened(gen: number) {
-  $('videoStop').hidden = !videoField.active
   if (videoField.active && videoField.generation !== gen) await activateReference()
   syncReference()
 }
@@ -1054,15 +1114,13 @@ $<HTMLSelectElement>('videoDevice').onchange = async () => {
 function stopVideo() {
   if (!videoField.active) return
   videoField.stop()
-  $('videoStop').hidden = true
-  setVideoStatus('video off')
+  setVideoStatus('picture removed — the music grows freely')
   syncReference()
 }
 $('videoStop').onclick = stopVideo
 // a camera unplugged, a frame that cannot be read
 videoField.onStatus = (s) => {
   setVideoStatus(s)
-  $('videoStop').hidden = !videoField.active
   syncReference()
 }
 
@@ -1070,15 +1128,12 @@ videoField.onStatus = (s) => {
 // Bound to the Organism's own control entries (e:organism:<key>): presets, MIDI learn and saved
 // settings see one value, whichever widget moved it.
 const REF_TOGGLES = [
-  ['refBuild', 'videoBuild'],
   ['refFollow', 'videoFollow'],
   ['refVisible', 'videoShow'],
-  ['refInvert', 'videoInvert'],
 ] as const
 const REF_SLIDERS = [
   ['refSize', 'videoSize'],
   ['refDepth', 'videoDepth'],
-  ['refScatter', 'videoScatter'],
 ] as const
 const refCtl = (key: string) => (engine?.id === 'organism' ? ctls.get(`e:organism:${key}`) : undefined)
 /** Show brings back the opacity it hid. */
@@ -1087,8 +1142,8 @@ let refShown = 0.55
 /** Guidance on, music-led: notes grow along the picture's lines and relief; nothing grows without music. */
 async function activateReference() {
   if (!videoField.active || !(await ensureOrganism())) return
-  // Trace / Grow over relief asked for this source; otherwise plain guidance
-  applyValues(simple.takePendingIntent() ?? { 'e:organism:videoMode': 3, 'e:organism:videoBuild': 0 }, 0)
+  // trace the lines, unless the picture is already in use another way (cover the surface, a mode from the shape tab)
+  if ((refCtl('videoMode')?.c.value ?? 0) === 0) applyValues({ 'e:organism:videoMode': 3, 'e:organism:videoBuild': 0 }, 0)
   syncReference()
 }
 
@@ -1118,14 +1173,7 @@ function syncReference() {
     $(`${id}Value`).textContent = String(+c.c.value.toFixed(3))
   }
   $<HTMLButtonElement>('refFit').disabled = !organism
-  const mode = refCtl('videoMode')?.c.value ?? 0
-  $('refHint').textContent = !organism
-    ? 'Use as 3D shape switches to the Organism pattern.'
-    : mode === 0
-      ? 'Guidance is off: Use as 3D shape turns it on.'
-      : (refCtl('videoBuild')?.c.value ?? 0) > 0
-        ? 'Build shape is on: a background fill grows without music.'
-        : 'Music-led: play notes or audio to grow into the picture. Build shape adds a background fill.'
+  $('refHint').textContent = organism ? 'Play: the music grows into the picture. More in the shape tab.' : 'A look brings the organism back: it is what grows over pictures.'
 }
 
 for (const [id, key] of REF_TOGGLES) {
@@ -1149,56 +1197,10 @@ for (const [id, key] of REF_SLIDERS) {
     if (e.shiftKey || learning === c || !resetCtl(c)) toggleLearn(c)
   }
 }
-$('refEnable').onclick = () => void activateReference()
 $('refFit').onclick = () => {
-  if (!engine?.fitReference?.()) setVideoStatus('Fit view needs guidance on: Use as 3D shape')
+  if (!engine?.fitReference?.()) setVideoStatus('Fit view needs a picture in use')
 }
 $('nextBtn').onclick = () => audio.next()
-
-// ---------------------------------------------------------------- material quick row
-// Bound to the Organism's own growth-shader control, like the reference quick controls above.
-const materialCtl = () => (engine?.id === 'organism' ? ctls.get('e:organism:shader') : undefined)
-
-function syncMaterial() {
-  const row = $('materialQuick')
-  const c = materialCtl()
-  row.hidden = !c
-  if (!c) return
-  const sel = $<HTMLSelectElement>('materialPick')
-  const names = c.c.options ?? []
-  if (sel.dataset.names !== names.join('|')) {
-    sel.dataset.names = names.join('|')
-    sel.innerHTML = ''
-    const groups = [document.createElement('optgroup'), document.createElement('optgroup')]
-    groups[0].label = 'surfaces'
-    groups[1].label = 'animated (move with the music)'
-    names.forEach((name, i) => {
-      const o = document.createElement('option')
-      o.value = String(i)
-      o.textContent = name
-      groups[i < ANIMATED_START ? 0 : 1].appendChild(o)
-    })
-    sel.append(...groups.filter((gr) => gr.children.length))
-  }
-  sel.value = String(c.c.value)
-}
-$<HTMLSelectElement>('materialPick').onchange = () => materialCtl()?.set(parseInt($<HTMLSelectElement>('materialPick').value))
-$('materialPick').oncontextmenu = (ev) => {
-  const c = materialCtl()
-  if (!c) return
-  ev.preventDefault()
-  if (ev.shiftKey || learning === c || !resetCtl(c)) toggleLearn(c)
-  else syncMaterial()
-}
-$('materialNext').onclick = () => {
-  const c = materialCtl()
-  if (!c) return
-  const n = (c.c.options?.length ?? 0) - ANIMATED_START
-  if (n <= 0) return
-  const cur = c.c.value
-  c.set(cur < ANIMATED_START ? ANIMATED_START : ANIMATED_START + ((cur - ANIMATED_START + 1) % n))
-  setStatus(`material: ${c.c.options?.[c.c.value] ?? c.c.value}`)
-}
 
 // transport (file mode)
 const seekEl = $<HTMLInputElement>('seek')
@@ -1247,6 +1249,8 @@ $<HTMLInputElement>('file').onchange = (e) => {
 }
 async function loadAudio(fs: File[]) {
   if (mode !== 'file') setMode('file')
+  tabs.show('music') // a phone's sheet goes to the transport
+  tabs.refresh()
   await audio.loadFiles(fs)
   renderPlaylist()
 }
@@ -1275,7 +1279,7 @@ window.addEventListener('drop', (e) => {
   }
 })
 
-/** A 3D model as the Organism's shell, selected in its shell control (saved, and seen by the Simple card). */
+/** A 3D model as the Organism's shell, selected in its shell control (saved, and seen by the Shape panel). */
 async function loadModel(f: File): Promise<string> {
   const e = engine
   if (!e?.loadShell) return 'this pattern takes no 3D model'
@@ -1285,7 +1289,7 @@ async function loadModel(f: File): Promise<string> {
   return msg
 }
 
-// ---------------------------------------------------------------- output: record / still / cast
+// ---------------------------------------------------------------- output: record / still
 function stageCanvas(): HTMLCanvasElement | null {
   return engine?.canvasEl?.() ?? stage.querySelector('canvas')
 }
@@ -1320,33 +1324,14 @@ async function takeStill(scale: 1 | 2) {
   stillPending = true // engines without their own snapshot: grab after the next frame
 }
 
-// ---------------------------------------------------------------- camera style: one button, always reachable
+// ---------------------------------------------------------------- camera style
 function cameraCtl() {
   return engine ? ctls.get(`e:${engine.id}:camMode`) : undefined
 }
 const cameraName = (c: Ctl) => c.c.options?.[c.c.value] ?? String(c.c.value)
-let shownCamera = ''
+/** The camera keys in the panel read the same controls (presets, random mix and MIDI can all move them). */
 function cameraLabel() {
-  const c = cameraCtl()
-  const b = $('camCycle')
-  b.hidden = !c
-  if (c) {
-    const name = cameraName(c)
-    if (name !== shownCamera) {
-      shownCamera = name
-      b.textContent = name.replace(/ \(.*\)$/, '') // "flight (through the growth)" → flight; the title has it all
-      b.title = `camera: ${name} — C next style · Shift+C previous`
-      b.setAttribute('aria-label', `Camera: ${name}. Next camera style`)
-    }
-  }
-  // the lock is UI: it lives in the panel, so it is never in a capture or over "Show controls"
-  const lock = $('camLock')
-  lock.hidden = !engine?.toggleCameraLock
-  const on = !!engine?.cameraLocked
-  lock.textContent = on ? 'locked' : 'lock'
-  setPressed(lock, on)
-  lock.title = on ? 'V — unlock: the camera moves again' : 'V — freeze this view (Reset keeps it)'
-  simple.sync() // camera style and source buttons read the same controls
+  simple.sync()
 }
 function cycleCamera(step = 1) {
   const c = cameraCtl()
@@ -1360,39 +1345,9 @@ function toggleCameraLock() {
   if (!engine?.toggleCameraLock) return setStatus('this pattern has no camera lock')
   const on = engine.toggleCameraLock()
   cameraLabel()
-  setStatus(on ? 'view locked — the growth goes on, Reset keeps this view · V unlocks' : 'view unlocked')
+  setStatus(on ? 'View held — the growth goes on, Clear keeps this view · V lets go' : 'View let go')
 }
-$('camCycle').onclick = () => cycleCamera()
-$('camLock').onclick = toggleCameraLock
-$('still').onclick = (e) => void takeStill(e.shiftKey ? 2 : 1)
 $('stillKey').onclick = (e) => void takeStill(e.shiftKey ? 2 : 1)
-// easy's Export step: the whole Output panel is in the console
-$('moreOutput').onclick = () => {
-  if (settings.uiMode !== 'advanced') $('uiTier').click()
-  const out = $<HTMLDetailsElement>('sec-output')
-  out.open = true
-  out.scrollIntoView({ block: 'start', behavior: 'smooth' })
-}
-
-$<HTMLInputElement>('castUrl').value = settings.castUrl
-$<HTMLInputElement>('castUrl').onchange = (e) => {
-  settings.castUrl = (e.target as HTMLInputElement).value.trim()
-  save()
-}
-caster.onStatus = (s, d) => {
-  $('castStatus').textContent = `cast: ${s}${d ? ' — ' + d : ''}`
-  $('cast').textContent = s === 'live' || s === 'connecting' ? 'stop cast' : 'cast'
-}
-$('cast').onclick = () => {
-  if (caster.status === 'live' || caster.status === 'connecting') return caster.stop()
-  const canvas = stageCanvas()
-  const url = settings.castUrl
-  if (!canvas || !url) {
-    $('castStatus').textContent = 'cast: set the WHIP url first (http://host:8889/<path>/whip)'
-    return
-  }
-  void caster.start(canvas, url)
-}
 
 // ---------------------------------------------------------------- on-screen keyboard
 const screenKeys = new PianoKeys($('pianoKeys'), clock, piano, unlockAudio)
@@ -1413,7 +1368,7 @@ $('pianoUp').onclick = () => screenKeys.shift(1)
   apply()
 }
 
-// ---------------------------------------------------------------- interact: instrument, sound-back, gestures
+// ---------------------------------------------------------------- interact: instrument, sound-back
 {
   const sel = $<HTMLSelectElement>('instrument')
   INSTRUMENTS.forEach((n, i) => {
@@ -1457,18 +1412,47 @@ $('soundBack').onclick = () => {
   setPressed($('soundBack'), sound.enabled)
   setInteract(sound.enabled ? 'sound-back on — fuses, bursts and spawns play a pluck' : 'sound-back off')
 }
-$('gestures').onclick = async () => {
-  if (gestures.running) {
-    gestures.stop()
-    engine?.setGesture?.(null)
-    setPressed($('gestures'), false)
-    setInteract('gestures off')
-    return
-  }
-  setPressed($('gestures'), true)
-  await gestures.start(setInteract)
-  if (!gestures.running) setPressed($('gestures'), false)
+// ---------------------------------------------------------------- a first visit: the welcome, the demo, open music
+// An empty stage says how to start; the first note (or a song playing) takes the welcome away.
+let welcomeOn = false
+function hideWelcome() {
+  welcomeOn = false
+  $('welcome').hidden = true
 }
+function showWelcome() {
+  welcomeOn = true
+  $('welcome').hidden = false
+  $('welcomeHint').textContent = TOUCH ? 'or tap the keys below' : 'or play A – K on your keyboard · a MIDI keyboard works too'
+}
+/** The built-in tune (demo.ts) plays the keys; anyone can play along. A song, the mic or a tab ends it. */
+function startDemo() {
+  if (mode !== 'midi') setMode('midi')
+  unlockAudio() // inside the click: the instrument may sound
+  demo.start()
+  setPressed($('demoBtn'), true)
+  $('demoBtn').textContent = 'stop demo'
+  hideWelcome()
+  setStatus(settings.instrument ? 'Demo — a built-in tune plays the keys. Play along, try a look, or open your own music.' : 'Demo — playing (the sound is off: the speaker key turns it on)')
+}
+function stopDemo() {
+  if (!demo.running) return
+  demo.stop()
+  setPressed($('demoBtn'), false)
+  $('demoBtn').textContent = 'demo'
+}
+$('demoBtn').onclick = () => {
+  if (demo.running) {
+    stopDemo()
+    setStatus('Demo stopped — your turn')
+  } else startDemo()
+}
+$('welcomeDemo').onclick = startDemo
+/** The song picker; the mode moves to "song" once files are chosen (loadAudio), so a cancelled picker changes nothing. */
+function openMusic() {
+  $<HTMLInputElement>('file').click()
+}
+$('openMusic').onclick = openMusic
+$('welcomeOpen').onclick = openMusic
 
 // ---------------------------------------------------------------- performance mode
 let cursorT = 0
@@ -1493,7 +1477,7 @@ function setUiHidden(h: boolean) {
   document.body.classList.toggle('hide-ui', h)
   if (!h) {
     // keyboard users get their place back (or the hide button when they came from "Show controls")
-    const back = focusBeforeHide ?? (active?.id === 'returnUi' && focusedByKeyboard(active) ? $('hideUi') : null)
+    const back = focusBeforeHide ?? (active?.id === 'returnUi' && focusedByKeyboard(active) ? $('perf') : null)
     focusBeforeHide = null
     if (back?.isConnected) back.focus({ preventScroll: true })
   }
@@ -1503,7 +1487,7 @@ $('returnUi').onclick = () => setUiHidden(false)
 
 // The stage is its own cell (no panel covers it), so the engine never needs a frame inset now
 // (Engine.setFrameInset stays for an overlay layout). It does need to hear when the cell resizes
-// without the window: easy ↔ console, hide UI, a search opening the console column.
+// without the window: hiding the panels, the phone's sheet being resized.
 new ResizeObserver(() => engine?.resize()).observe(stage)
 async function performanceMode() {
   setUiHidden(true)
@@ -1517,16 +1501,6 @@ document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && new URLSearchParams(location.search).get('ui') !== '0') setUiHidden(false)
 })
 $('perf').onclick = () => void performanceMode()
-$('hideUi').onclick = () => setUiHidden(!uiHidden())
-// full screen with the controls (perform is full screen without them)
-$('fullBtn').onclick = async () => {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen()
-    else await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-  } catch {
-    setStatus('full screen was refused by the browser')
-  }
-}
 $('themeBtn').onclick = () => {
   settings.theme = settings.theme === 'light' ? 'dark' : 'light'
   applyTheme(settings.theme)
@@ -1584,10 +1558,6 @@ function runShortcut(e: KeyboardEvent): boolean {
   if (digit && e.shiftKey) {
     if (+digit > SLOTS) return false
     void loadPreset(+digit - 1)
-  } else if (digit) {
-    const m = ENGINE_META[+digit - 1]
-    if (!m) return false
-    void selectEngine(m.id)
   } else if (e.code === 'Backquote' || k === '`') setUiHidden(!uiHidden()) // F2 needs Fn on a Mac; this is left of 1
   else if (k === 'Enter') void performanceMode()
   else if (k === 'Backspace' || k === 'Delete') resetEngine()
@@ -1599,7 +1569,6 @@ function runShortcut(e: KeyboardEvent): boolean {
   else if (k === ' ') {
     if (mode === 'file') audio.togglePlay()
   } else if (k === 'ArrowUp' || k === 'ArrowDown') ctls.get('g:zoom')?.set(+(g.zoom * (k === 'ArrowUp' ? 1.08 : 1 / 1.08)).toFixed(2))
-  else if (k === 'ArrowLeft' || k === 'ArrowRight') ctls.get('g:symmetry')?.set(g.symmetry + (k === 'ArrowRight' ? 1 : -1))
   else return false
   return true
 }
@@ -1607,8 +1576,6 @@ function runShortcut(e: KeyboardEvent): boolean {
 // ---------------------------------------------------------------- loop
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 let zoomSmooth = 1
-let symHold = 1
-let symHoldT = 0
 let hudN = 0
 let fpsEma = 60
 let lastBar = 0
@@ -1636,6 +1603,7 @@ function overCap(now: number): boolean {
 function loop() {
   requestAnimationFrame(loop)
   if (overCap(performance.now())) return
+  demo.tick()
   const onset = audio.analyze()
   clock.tick(mode !== 'midi' && audio.active ? audio.features : null, mode !== 'midi' ? onset : 0)
   const m = clock.state
@@ -1650,20 +1618,13 @@ function loop() {
     else if (![...m.notes.values()].some((n) => n.pitch === ev.pitch && playsInstrument(n.source))) instrument.noteOff(ev.pitch)
   }
   rec.notes(m.events) // an armed take starts on this frame's first note
+  if (welcomeOn && (m.events.length > 0 || (mode !== 'midi' && audio.active))) hideWelcome()
 
   // auto-modulation of the shared knobs
   const beatKick = settings.beatZoom > 0 && m.beat.bpm > 0 ? settings.beatZoom * 0.25 * Math.pow(1 - m.beat.phase, 3) : 0
   const zoomTarget = g.zoom * (1 + g.zoomReact * (0.35 * m.energy + 0.18 * m.onset) + beatKick) * (1 + 0.025 * Math.sin(m.time * 0.35))
   zoomSmooth += (zoomTarget - zoomSmooth) * (1 - Math.exp(-m.dt * (zoomTarget > zoomSmooth ? 14 : 3)))
   g.zoomNow = zoomSmooth
-  if (g.symmetry > 0) g.symmetryNow = g.symmetry
-  else {
-    if (m.polyphony >= symHold || m.time - symHoldT > 2.5) {
-      symHold = m.polyphony
-      symHoldT = m.time
-    }
-    g.symmetryNow = symHold
-  }
   g.rotNow += (settings.rotSpeed * 0.6 + m.pitchBend * 0.8 + m.cc[1] * 0.5) * m.dt
   if (m.beat.barHit > 0.95 && m.beat.beat !== lastBar) {
     lastBar = m.beat.beat
@@ -1673,7 +1634,6 @@ function loop() {
     const words = textIn.value.trim().split(/\s+/).filter(Boolean)
     if (typed && words.length && engine?.growText) engine.growText(words[textWordI++ % words.length])
   }
-  if (gestures.running) engine?.setGesture?.(gestures.gesture)
 
   fpsEma += (1 / Math.max(1e-3, m.dt) - fpsEma) * 0.05
   try {
@@ -1696,7 +1656,6 @@ function loop() {
     $('hudNotes').textContent = notes.length ? notes.join(' ') : '–'
     meter.style.width = `${Math.round(m.energy * 100)}%`
     $('hudBpm').textContent = m.beat.bpm > 0 ? `${Math.round(m.beat.bpm)}${m.beat.source === 'clock' ? '♩' : ''}` : '–'
-    $('hudZoom').textContent = g.zoomNow.toFixed(2)
     $('hudFps').textContent = String(Math.round(fpsEma))
     const st = engine?.stats?.() ?? ''
     cameraLabel() // presets, random mix and MIDI can all move it
@@ -1754,11 +1713,17 @@ async function applyParams() {
 window.addEventListener('resize', () => engine?.resize())
 setupTheme(settings.theme) // set before the first paint (index.html)
 document.getElementById('ver')!.textContent = 'v' + VERSION
-document.getElementById('hudVer')!.textContent = 'v' + VERSION
 document.title = 'Growth - JAS.BLACK'
-for (const det of document.querySelectorAll<HTMLDetailsElement>('details.sec[id]')) rememberSection(det, det.id, det.open)
+// the panel: sections fold (desktop), show a tab at a time (the right column; a phone's whole sheet)
+const sheetBody = $('sheetBody')
+for (const sec of sheetBody.querySelectorAll<HTMLElement>('.sec[id]')) foldable(sec, sec.id, settings.openSecs)
+setupFolds(sheetBody, settings.openSecs, save, () => search.active || 'phone' in document.documentElement.dataset)
+const sheet = setupSheet($('sheet'), $('sheetGrab'))
+const tabs = new Tabs($('tabs'), sheetBody, $('colRight'), settings, save)
+$('tabs').addEventListener('click', () => sheet.open())
+$('macroNote').textContent = TOUCH ? 'Drag a knob up or down. Double-tap puts it back.' : 'Drag or scroll a knob. Double-click or right-click puts it back.'
 renderGlobalControls()
-// Simple mode's card: a view of the same registry (the tier attribute was set before the first paint)
+// the basics panels: views of the same registry
 const simple = setupSimple({
   settings,
   save,
@@ -1770,13 +1735,12 @@ const simple = setupSimple({
   apply: applyValues,
   setPalette,
   reset: resetEngine,
-  source: { active: () => videoField.active, pickPicture: () => imagePick.click(), stop: stopVideo },
+  source: { active: () => videoField.active },
   loadModel,
   cameraChanged: () => cameraLabel(),
 })
-// a search looks through every tier: Simple shows the Advanced rows while one runs
+// a search looks through every tab
 search.onActiveChange = (on) => document.documentElement.toggleAttribute('data-searching', on)
-renderEngineButtons()
 renderPresets()
 setMode('midi')
 if (params.get('ui') === '0') setUiHidden(true) // before the engine mounts, so the panel never flashes in a capture
@@ -1787,6 +1751,9 @@ const launchParams = ['engine', 'preset', 'cam', 'ui'].some((k) => params.has(k)
 void selectEngine(ENGINE_META.some((e) => e.id === settings.engine) ? settings.engine : 'organism')
   .then(applyParams)
   .then(() => simple.firstRun(launchParams || !organismUntouched || engine?.id !== 'organism'))
+  .then(() => {
+    if (!launchParams) showWelcome() // an empty stage says how to start (never over a capture URL)
+  })
   .then(() => rememberDefaults()) // right-click a setting: back to how it was when the page loaded
 setupResetMenu((name) => setStatus(`${name || 'setting'}: back to its default`))
 piano.enabled = true

@@ -195,7 +195,8 @@ export function setupRecording(host: RecordHost) {
       host.save()
     }
     // "current canvas" follows the window until a take starts
-    $<HTMLDetailsElement>('sec-output').addEventListener('toggle', () => st === 'idle' && refresh())
+    const panel = $('sec-export')
+    for (const ev of ['pointerenter', 'focusin'] as const) panel.addEventListener(ev, () => st === 'idle' && refresh())
     refresh()
   }
 

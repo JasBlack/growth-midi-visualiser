@@ -1,6 +1,6 @@
 // Release packaging, run after `vite build`:
-//   dist/growth-visualiser-vX.html   one self-contained file (everything except webcam gestures)
-//   dist/README.txt + launchers      folder version with a tiny local server (enables gestures)
+//   dist/growth-visualiser-vX.html   one self-contained file
+//   dist/README.txt + launchers      folder version with a tiny local server (http://localhost)
 //   growth-visualiser-vX.zip         the dist folder
 import { rmSync, existsSync, readFileSync, writeFileSync, readdirSync, statSync, copyFileSync, openSync, writeSync, closeSync } from 'node:fs'
 import { deflateRawSync } from 'node:zlib'
@@ -27,10 +27,9 @@ path. Safari 26+ and current Firefox run it through WebGL2 (slower, same look).
 TWO WAYS TO RUN
 
 A) One file, no server: double-click "${singleName}".
-   Everything works from a plain file open except webcam gestures (needs the
-   MediaPipe files, see B).
 
-B) Folder + tiny local server (enables gestures):
+B) Folder + tiny local server. Use this if your browser will not allow MIDI,
+   the microphone or the camera for a page opened from a file:
    macOS    double-click "start-mac.command" (first time: right-click → Open)
    Windows  double-click "start-windows.cmd"
    or in a terminal: python3 launch.py
@@ -39,9 +38,9 @@ B) Folder + tiny local server (enables gestures):
    (on a Mac without it, "python3" offers to install the developer tools).
    If port 8765 is taken: python3 launch.py --port 8766
 
-Keys: 1–5 pattern · Enter performance mode · F2 hide UI · Esc show UI ·
-Tab next control · Backspace reset · [ ] palette · Space play/pause ·
-R record · Q still · C camera · Shift+1…8 presets · letters play the keyboard piano.
+Keys: Enter full screen · F2 hide the panels · Esc show them ·
+Tab next control · Backspace clear · [ ] colours · Space play/pause ·
+R record · Q picture · C camera · Shift+1…8 your saves · letters play the keyboard piano.
 Shortcuts work unless you are typing in a text field. Use "Find a setting" at
 the top of the panel to locate a control.
 `,
@@ -54,7 +53,7 @@ cd "$(dirname "$0")" || exit 1
 if command -v python3 >/dev/null 2>&1; then
   python3 launch.py
 else
-  echo "Python 3 is needed for webcam gestures. Otherwise open ${singleName} directly."
+  echo "Python 3 is needed for the local server. Otherwise open ${singleName} directly."
   read -r -p "Press Enter to close."
 fi
 `,
@@ -76,7 +75,7 @@ writeFileSync(
     '  if errorlevel 1 pause',
     '  exit /b',
     ')',
-    `echo Python 3 is needed for webcam gestures. Otherwise open ${singleName} directly.`,
+    `echo Python 3 is needed for the local server. Otherwise open ${singleName} directly.`,
     'pause',
     '',
   ].join('\r\n'),

@@ -1,7 +1,7 @@
 {
   "name": "growth-midi-visualiser",
   "private": true,
-  "version": "0.25.0",
+  "version": "0.26.0",
   "license": "SEE LICENSE IN LICENSE",
   "description": "Growth — MIDI / music visualiser: a black 3D space where notes grow organisms",
   "type": "module",
@@ -10,12 +10,10 @@
     "dev": "vite",
     "build": "tsc -p . --noEmit && vite build && node scripts/release.mjs",
     "preview": "vite preview",
-    "vendor": "node scripts/vendor.mjs",
     "test": "vitest run",
     "check": "tsc -p . --noEmit && vitest run"
   },
   "dependencies": {
-    "@mediapipe/tasks-vision": "^0.10.22-rc.20250304",
     "mp4-muxer": "^5.2.2",
     "three": "^0.185.0",
     "three-mesh-bvh": "^0.8.0",

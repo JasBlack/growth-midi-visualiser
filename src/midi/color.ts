@@ -24,9 +24,10 @@ export const PALETTES: Palette[] = [
   { name: 'smoke', a: [0.6, 0.58, 0.62], b: [0.16, 0.1, 0.12], c: [1, 1, 1], d: [0.0, 0.33, 0.6], pitchSpread: 0.7 },
   // one colour world per organic look, so Roots, Coral and Neural never read alike (appended)
   // Roots: umber, ochre and bark browns
-  { name: 'earth', a: [0.52, 0.34, 0.2], b: [0.2, 0.15, 0.1], c: [1, 1, 1], d: [0.5, 0.55, 0.62], pitchSpread: 0.35 },
-  // Coral: reef magenta through coral pink and peach to gold
-  { name: 'reef', a: [0.88, 0.45, 0.42], b: [0.12, 0.32, 0.22], c: [1, 1, 1], d: [0.0, 0.08, 0.45], pitchSpread: 0.4 },
+  { name: 'earth', a: [0.6, 0.27, 0.075], b: [0.3, 0.15, 0.045], c: [1, 1, 1], d: [0.5, 0.55, 0.62], pitchSpread: 0.35 },
+  // Coral: reef magenta (the bass) through coral pink to peach and gold (the top). Values are linear
+  // light: a pink that reads as pink on screen has far less green and blue than it looks
+  { name: 'reef', a: [0.9, 0.2, 0.16], b: [0.1, 0.18, 0.09], c: [1, 1, 1], d: [0, 0, 0.5], pitchSpread: 0.4 },
   // Neural: electric blue, violet and pale cyan
   { name: 'synapse', a: [0.4, 0.5, 0.95], b: [0.3, 0.38, 0.08], c: [1, 1, 1], d: [0.55, 0.45, 0.3], pitchSpread: 0.6 },
 ]
