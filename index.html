@@ -297,14 +297,14 @@
       .lk.drag .k { box-shadow: 0 1px 0 var(--keyshadow), inset 0 0 0 1px var(--accent2); }
       .slider.kn:has(input:focus-visible) .k { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-      /* look tiles: a drawing and a lowercase caption */
+      /* picture tiles (looks, species): a render and a lowercase caption */
       .looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
       .col button.tile {
         display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 4px 4px 5px; min-height: 0; border-radius: 10px;
         color: var(--muted); font-size: 9.5px; box-shadow: 0 2px 0 var(--keyshadow);
       }
       .col button.tile::before { display: none; }
-      .tile canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 7px; background: #060607; }
+      .tile .art { display: block; width: 100%; aspect-ratio: 1; border-radius: 7px; background-color: #060607; background-repeat: no-repeat; }
       .tile .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
       .col button.tile[aria-pressed='true'] { transform: none; color: var(--text); background: var(--key); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 2px 0 var(--keyshadow); }
       .fresh { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--keyline); background: var(--key); box-shadow: 0 2px 0 var(--keyshadow); font-size: 10px; cursor: pointer; white-space: nowrap; position: relative; }
@@ -318,8 +318,10 @@
       .camkeys, .intents { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
       .intents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .col .camkeys button, .col .intents button { justify-content: flex-start; padding: 0 8px; font-size: 9.5px; }
-      .icons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-      .col .icons button.icon { min-height: 25px; padding: 0 6px; font-size: 8.5px; border-radius: 7px; justify-content: flex-start; gap: 5px; box-shadow: 0 1.5px 0 var(--keyshadow); }
+      .icons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+      .col .icons button.tile { gap: 3px; padding: 3px 3px 4px; border-radius: 8px; font-size: 7.5px; letter-spacing: 0; box-shadow: 0 1.5px 0 var(--keyshadow); }
+      .icons .tile .art { border-radius: 5px; opacity: .8; }
+      .icons .tile:hover .art, .icons .tile[aria-pressed='true'] .art { opacity: 1; }
       .minis { display: flex; gap: 5px; }
       .col .minis button, .col .acts button { min-height: 22px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 8.5px; box-shadow: 0 1.5px 0 var(--keyshadow); color: var(--muted); }
       .col .minis button:hover, .col .acts button:hover { color: var(--text); }
@@ -509,7 +511,7 @@
       html[data-phone] .col button { min-height: 34px; }
       html[data-phone] .col .presets button { height: 34px; }
       html[data-phone] .col .slider .sw, html[data-phone] .col .minis button, html[data-phone] .col .acts button { min-height: 28px; height: 28px; }
-      html[data-phone] .col .icons button.icon { min-height: 30px; }
+      html[data-phone] .icons { grid-template-columns: repeat(5, minmax(0, 1fr)); }
       html[data-phone] .seg button { height: 34px; }
       html[data-phone] select, html[data-phone] input[type='text'], html[data-phone] input[type='search'] { height: 34px; font-size: 16px; } /* 16px: iOS does not zoom the page on focus */
       html[data-phone] input[type='range'] { height: 28px; }

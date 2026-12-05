@@ -32,7 +32,9 @@ import { makeKnob } from './ui/knob'
 import { asTheme, setupTheme, applyTheme, type Theme } from './ui/theme'
 import { setupResetMenu, rememberDefaults } from './ui/reset'
 import { toast } from './ui/toast'
+import { CAM } from './engines/organism/camera'
 import { Tabs, foldable, setupFolds, setupSheet } from './ui/tabs'
+import { thumb } from './ui/thumbs'
 import { splitLabel } from './ui/label'
 import { Demo } from './demo'
 
@@ -94,6 +96,8 @@ interface Settings extends SimpleSettings {
   spreadOut: boolean
   /** the v0.26 colour defaults have been applied in this browser */
   colour26: boolean
+  /** the v0.27 defaults (grow forever, the framed camera) have been applied in this browser */
+  open27: boolean
   /** the settings tab on show: the desktop's right column, and the phone's sheet */
   tab: string
   tabPhone: string
@@ -130,6 +134,7 @@ const settings: Settings = {
   keysSound: false,
   spreadOut: false,
   colour26: false,
+  open27: false,
   tab: 'grow',
   tabPhone: 'look',
 }
@@ -197,6 +202,17 @@ let organismUntouched = true
       if (settings.macroBase[`e:organism:${key}`] === was) settings.macroBase[`e:organism:${key}`] = now
     }
     settings.colour26 = true
+  }
+  // v0.27: growth is no longer held inside a sphere ("grow forever"), and the flight camera the Webs
+  // look (cut) had switched on goes back to framed; once per browser, a later choice is kept
+  if (settings.open27 !== true) {
+    const org = settings.engineCtl?.organism
+    if (org && org.bounds === 0) org.bounds = 1
+    if (org && org.camMode === CAM.flight) {
+      org.camMode = CAM.framed
+      org.orbit = 0.5
+    }
+    settings.open27 = true
   }
 }
 audio.sensitivity = settings.audioSens
@@ -600,7 +616,7 @@ function renderEngineControls(e: Engine) {
     if (c.icon) {
       let grid = grids.get(group)
       if (!grid) {
-        // mini LED keys in a grid (Code Painter's style keys), all / none above them
+        // picture tiles in a grid (as the looks), all / none above them
         const bar = document.createElement('div')
         bar.className = 'minis'
         const all = document.createElement('button')
@@ -622,11 +638,15 @@ function renderEngineControls(e: Engine) {
       }
       const b = document.createElement('button')
       b.type = 'button'
-      b.className = 'icon'
-      b.title = `${c.icon} ${c.label}`
+      b.className = 'tile'
+      b.title = c.label
       b.dataset.search = c.key
       const name = document.createElement('span')
+      name.className = 'nm'
       name.textContent = c.label
+      // a species shows a render of its own shape (sp:<i> is its index in the sheet)
+      const sp = /^sp:(\d+)$/.exec(c.key)
+      if (sp) b.appendChild(thumb('species', +sp[1]))
       b.appendChild(name)
       setPressed(b, c.value > 0)
       const set = (n: number) => {
@@ -1447,6 +1467,17 @@ $('demoBtn').onclick = () => {
   } else startDemo()
 }
 $('welcomeDemo').onclick = startDemo
+// A hidden page runs no frames, so nothing would end the demo's notes: the instrument goes quiet at
+// once (the tune goes on when the visitor is back).
+const hushDemo = () => {
+  if (!demo.running) return
+  demo.release()
+  instrument.allOff()
+}
+window.addEventListener('pagehide', hushDemo)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hushDemo()
+})
 /** The song picker; the mode moves to "song" once files are chosen (loadAudio), so a cancelled picker changes nothing. */
 function openMusic() {
   $<HTMLInputElement>('file').click()

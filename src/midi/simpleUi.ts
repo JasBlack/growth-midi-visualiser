@@ -10,10 +10,10 @@
 import type { Engine, EngineControl } from './engine'
 import { PALETTES } from './color'
 import { CAM, CAM_MODES } from './engines/organism/camera'
-import { FRAMED_SPEED, LOOKS, LOOK_GLOBALS, lookCamera, pickSurprise, resolveLook } from './looks'
+import { FRAMED_SPEED, LOOKS, LOOK_GLOBALS, pickSurprise, resolveLook } from './looks'
 import { MACROS, MacroRig, NEUTRAL, type MacroPositions } from './macros'
 import { setPressed } from './ui/dom'
-import { lookThumb } from './ui/lookTiles'
+import { thumb } from './ui/thumbs'
 import { toast } from './ui/toast'
 
 /** The part of the app settings this card owns (persisted with the rest). */
@@ -91,7 +91,7 @@ const INTENT_STATUS: Record<Intent, string> = {
 }
 /** framed mode turns at 0.12 × camera speed rad/s: 1.5 is a turn in about 35 s */
 const GENTLE_SPEED = 1.5
-/** flight's camera speed when chosen here, with any look (the Webs looks fly at their own) */
+/** flight's camera speed when chosen here, with any look */
 const FLIGHT_SPEED = 0.7
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
@@ -103,15 +103,15 @@ export function setupSimple(host: SimpleHost) {
   const rig = new MacroRig({ ctl: host.ctl, write: (v) => host.apply(v, 0, true), save: host.save }, s.macros, s.macroBase)
   // ------------------------------------------------------------ looks
   const lookHost = $('looks')
-  const lookBtns = LOOKS.map((r) => {
-    // a tile: the look's own drawing and a caption
+  const lookBtns = LOOKS.map((r, i) => {
+    // a tile: a render of the look and a caption
     const b = document.createElement('button')
     b.type = 'button'
     b.className = 'tile'
     const name = document.createElement('span')
     name.className = 'nm'
-    name.textContent = r.label.replace(/[()]/g, '') // "Webs (night)" → "Webs night": fits the tile
-    b.append(lookThumb(r.id), name)
+    name.textContent = r.label
+    b.append(thumb('looks', i), name)
     b.title = r.label
     b.dataset.look = r.id
     b.setAttribute('aria-pressed', 'false')
@@ -146,15 +146,13 @@ export function setupSimple(host: SimpleHost) {
       if (m) species[+m[1]] = c.label
     }
     const options = (key: string) => e.controls.find((c) => c.key === key)?.options ?? []
-    const look = resolveLook(recipe, { species, palettes: PALETTES.map((p) => p.name), shaders: options('shader'), skies: options('envShader') }, opt.surprise ? Math.random : null)
+    const look = resolveLook(recipe, { species, palettes: PALETTES.map((p) => p.name), shaders: options('shader') }, opt.surprise ? Math.random : null)
     if (look.missing.length) console.warn(`look ${recipe.id}: unknown ${look.missing.join(', ')}`)
     const vals: Record<string, number> = {}
     species.forEach((_, i) => (vals[org(`sp:${i}`)] = look.speciesOn.has(i) ? 1 : 0))
     vals[org('species')] = look.speciesMode
     vals[org('shader')] = look.shader
     for (const [k, v] of Object.entries(look.values)) vals[org(k)] = v
-    const cam = lookCamera(recipe)
-    for (const [k, v] of Object.entries(cam)) vals[org(k)] = v
     for (const [k, v] of Object.entries(LOOK_GLOBALS)) vals[`g:${k}`] = v
     // the look is the macros' new base; the knobs stay where the performer left them
     rig.rebase(vals)
@@ -167,7 +165,6 @@ export function setupSimple(host: SimpleHost) {
     syncLooks()
     const palette = PALETTES[look.palette]?.name ?? ''
     const shader = options('shader')[look.shader] ?? ''
-    if (cam.camMode !== undefined) host.cameraChanged()
     host.setStatus(opt.surprise ? `Surprise: ${look.label} (${palette} · ${shader})` : `${look.label}`)
     return true
   }
@@ -363,12 +360,14 @@ export function setupSimple(host: SimpleHost) {
       syncMacros()
     },
     /**
-     * First run: the Roots look, once, after the engine is up. The flag is stored only when the
+     * First run: the first look (Neural), once, after the engine is up. The flag is stored only when the
      * look applied (a slow GPU start or a failed mount tries again next time).
      */
     async firstRun(skip: boolean) {
-      if (s.lookStarted || skip) return
-      if (await applyLook('roots', { dur: 0 })) {
+      // a look that no longer exists (Webs, cut in v0.27) left its world behind: the first look replaces it
+      const gone = s.look !== '' && !LOOKS.some((r) => r.id === s.look)
+      if ((s.lookStarted || skip) && !gone) return
+      if (await applyLook(LOOKS[0].id, { dur: 0 })) {
         s.lookStarted = true
         host.save()
       }

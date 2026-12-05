@@ -46,17 +46,17 @@ src/midi/
       soft.ts                   13 soft deforming species + chrome ribbon/coil surfaces
       tips.ts                   tip markers (built-in shapes, PNG/OBJ upload)
       quality.ts                adaptive quality tiers
-      haze.ts flight.ts debris.ts  "Webs" look: high-key haze world, flight content, debris particles
+      haze.ts flight.ts debris.ts  high-key haze world, flight content, debris particles (the former "Webs" look)
   shaders.ts materials.ts     TSL growth/env shaders, reactify() (swell/flash/emphasis/rim/breath/fog)
   music.ts beat.ts arcs.ts    MusicClock/MusicState, tempo tracking, energy arcs (build/drop/breakdown)
   inputMidi.ts inputAudio.ts  Web MIDI + keyboard piano; audio file/mic/tab input, onset detection, stems
   audioCtx.ts pcmTap.ts       one shared 48 kHz AudioContext, recording buses, AudioWorklet PCM tap
   recorder.ts recordUi.ts     WebCodecs recorder (CFR, fixed capture size), Output panel logic
-  looks.ts simpleUi.ts macros.ts   authored looks, the basics panels (look / feel / camera / shape), macro knobs
+  looks.ts simpleUi.ts macros.ts   the twelve authored looks, the basics panels (look / feel / camera / shape), macro knobs
   demo.ts                     the built-in demo tune (pushes notes into the clock like the keyboard)
   ui/                         dom.ts (LED-key state, fader fill) knob.ts (LED-ring knob over a range input)
                               theme.ts (light/dark) reset.ts (right-click a setting: back to its default)
-                              lookTiles.ts (look thumbnails) toast.ts
+                              thumbs.ts + art/ (look and species tile pictures: two sprite sheets) toast.ts
                               tabs.ts (tabs, folding sections, the phone's sheet) label.ts (name + small print)
                               pianoKeys.ts (on-screen keyboard under the stage: touch/mouse, multi-finger, glissando)
   keys.ts panelSearch.ts storage.ts presets.ts synth.ts videoField.ts color.ts version.ts
@@ -64,12 +64,13 @@ public/                       copied to dist/ as is: og.jpg (1200×630 link-prev
                               apple-touch-icon.png; the SVG icon is inline in index.html (works offline)
 scripts/
   release.mjs                 builds single-file HTML + README.txt + launchers + zip (Node zlib)
+  thumbs.mjs                  renders the look and species tile pictures from the built app (Playwright)
   launch.py                   local static server used by the shipped start scripts (port 8765)
   test-server.py              test helper: static server + POST /?name=… to save uploaded recordings
 docs/
   FEATURES.md                 full user-facing feature guide and release notes
   ui-ref/                     the JAS.BLACK console look (DESIGN.md)
-  webs-ref/                   reference frames + plan for the Webs / flight look
+  webs-ref/                   reference frames + plan for the flight / haze work (the former Webs look)
 ```
 
 ## Commands
@@ -78,7 +79,7 @@ docs/
 yarn              # install
 yarn dev          # dev server, http://localhost:5180 (.claude/launch.json runs this)
 yarn build        # tsc --noEmit + vite build + scripts/release.mjs
-yarn test         # vitest run (~2 s, 130 tests)
+yarn test         # vitest run (~2 s, 131 tests)
 yarn run check    # tsc + vitest  (note: bare `yarn check` is Yarn 1's own integrity command)
 yarn preview      # serve the built dist/
 ```
@@ -103,20 +104,23 @@ panel).
 None. The app reads no env vars and has no API keys. `.env.example` exists only to document that.
 Settings are made in the panel at runtime and kept in `localStorage`.
 
-## Current status (v0.26.0, 2026-12-05)
+## Current status (v0.27.0, 2026-12-05)
 
-**Works (verified in Chrome on Windows):** Organism engine with all looks (Roots, Coral, Neural,
-Crystal, Liquid, Silk, Webs, Webs night); one panel (basics + tabs), settings search, macros, presets,
+**Works (verified in Chrome on Windows):** Organism engine with the v0.26 looks (Roots, Coral, Neural,
+Crystal, Liquid, Silk); one panel (basics + tabs), settings search, macros, presets,
 MIDI CC learn; MIDI + keyboard + audio file/mic/tab input; note ignition, conduction pulses, music
 breath, Director and Flight cameras; picture/video reference growth; soft species, materials, tip
 shapes; recording — ffprobe-verified H.264 High 1920×1080, moov-first, exact CFR 30 fps, AAC 48 kHz;
-stills; adaptive quality; WebGL2 fallback spot-checked; 130 unit tests pass. v0.26's layout (desktop,
-phone portrait and landscape), demo tune and new defaults were checked in headless Chromium only.
+stills; adaptive quality; WebGL2 fallback spot-checked; 131 unit tests pass. v0.26's layout (desktop,
+phone portrait and landscape), demo tune and new defaults, and v0.27's twelve looks (Garden, Frost,
+Sparks, Magma, Jelly and Chrome are new), tile pictures and grow-forever default were checked in
+headless Chromium only (software rendering).
 
 **Known issues:**
 - Small dark notches where tube segments join — very visible up close in Flight. Planned fix:
   seamless mitered tubes.
-- Webs look is sparser than its reference, and big ribbons pass the lens less often.
+- The lightning species renders as strings of points, not continuous bolts (the Sparks look is built
+  on that). The chrome ribbon species is faint in its species tile.
 - Music breath can draw large structures back to their core in quiet passages (tune the `breath`
   control or `BREATH_ARC` in shaders.ts).
 - 1440p60 recording exceeds some machines' encoders (frames dropped; reported in the status line).
@@ -158,10 +162,21 @@ should go into `organism/` feature modules.
   label is split into a name and small print by `ui/label.ts` (" — " or a trailing "(…)"), so write
   new labels that way. A new setting goes into an existing tab; do not add a second button for
   something a panel already does.
-- **First run:** the Roots look, a welcome card on the empty stage and the demo tune (`demo.ts`).
+- **First run:** the first look in `LOOKS` (Neural), a welcome card on the empty stage and the demo
+  tune (`demo.ts`); a stored look that no longer exists is replaced by it too. *Bounds* defaults to
+  "none — grow forever" and the camera to Framed (`open27` in main.ts migrates old browsers once).
+  The demo's held notes end on `pagehide` / a hidden tab (a hidden tab pauses the clock that would
+  have ended them).
   Defaults are judged with the demo playing: a look must be worth looking at after 20 s of it.
   Palette values are **linear light** (they display much paler than the numbers read), species
   `brighten` mixes toward white, and tone mapping is neutral by default (ACES greys saturated colour).
+- **Looks (v0.27):** twelve in `looks.ts`, each with its own species, first palette and behaviour
+  (looks.test.ts enforces no shared species and unique first palettes); Webs and Webs (night) were
+  removed as looks, the haze / flight / debris controls stay. White growth blows out fast (Frost holds
+  glow, bloom and exposure down). The tile pictures are real renders in two sprite sheets
+  (`src/midi/ui/art/looks.webp` 4×3, `species.webp` 8×5), inlined with `?inline` so the single file
+  stays offline. After changing a look or appending a species: `yarn build && node scripts/thumbs.mjs
+  [looks|species] && yarn build` (needs Playwright; update the rows in `ui/thumbs.ts` if a sheet grows).
 - **Versioning:** bump `src/midi/version.ts` AND `package.json` by hand per release; tag `vX.Y.Z`.
 - **GPU uploads:** instance data is uploaded via coalesced dirty ranges (`organism/uploads.ts`).
   Never call `clearUpdateRanges()` on ranges three hasn't uploaded yet — that bug made branches

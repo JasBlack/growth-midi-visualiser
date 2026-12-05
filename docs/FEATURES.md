@@ -7,6 +7,36 @@ growths bind into one structure. Feed it MIDI, an audio file or a microphone.
 
 Vite + TypeScript + three (WebGPU, WebGL2 fallback). No backend.
 
+## v0.27.0 — twelve looks, pictures of every shape, grow forever
+
+- **Twelve looks**, made to differ as much as they can — each has its own
+  shapes, its own colours and its own way of answering a note:
+  **Neural** (thin glowing wires; the look a first visit starts in), **Roots**
+  (hanging amber roots), **Coral** (stubby pink branches), **Garden** (ferns,
+  vines and moss in greens), **Crystal** (purple spines), **Frost** (fine white
+  ice), **Sparks** (showers of gold points that are gone when the note ends),
+  **Magma** (glowing orange blocks with dark, cooled patches), **Liquid**
+  (glossy blobs), **Jelly** (soft glowing bells and fans that keep
+  drifting when the music is quiet), **Silk** (ribbons) and **Chrome** (mirror
+  metal coils). The pictures on the look buttons are real renders of each look
+  playing the demo tune.
+- **Webs and Webs (night) are no longer looks.** Their parts are still ordinary
+  settings (the *Flight* camera, the *haze* sky, the *threads* and *chrome*
+  shapes, *debris*), so a save can still build them. A browser that was left on
+  a Webs look opens in Neural.
+- **A picture of every shape.** In the **species** tab each of the 40 shapes is
+  a small render of what it grows (a three-note chord, in plain grey), with its
+  name under it. Lit tiles are switched on.
+- **Grow forever is the default.** *Bounds* now starts at **none — grow
+  forever** instead of holding growth inside a sphere; the **Framed** camera
+  (the default) keeps the whole thing in view as it spreads. Browsers that had
+  the old default, or were left on the Webs flight camera, get the new ones
+  once.
+- **The demo goes quiet when you leave.** Switching tabs, minimising the window
+  or leaving the page used to leave the demo's last note sounding for as long as
+  the page stayed in the background; now its notes end at once, and the tune
+  carries on when you come back.
+
 ## v0.26.0 — one layout, a phone layout, a demo, warmer defaults
 
 - **One layout.** The **easy | console** switch is gone. The left column holds
@@ -257,12 +287,13 @@ panels sit in a sheet under the picture, one tab at a time.
   in skin / nerves mode rides the moving surface, and containment follows it
   (the BVH is refitted each frame). Models up to 150k vertices morph; bigger
   ones still breathe.
-- **Organism:** 24 species as icon toggles (bacteria, roots, fungi, lightning,
+- **Organism:** species as picture tiles, each a render of the shape (bacteria, roots, fungi, lightning,
   rocks, crystals, spirals, corals, staghorn coral, sea fan, tree, slime mould,
   moss, anemone, vines, fern, antlers, neuron, snowflake, veins, kelp,
-  stalactites, stalagmites, brambles) picked by note / octave / random /
+  stalactites, stalagmites, brambles, and the soft and chrome shapes) picked by note / octave / random /
   cycle; cohesion (spawn near, graft onto, pull together); organism size;
-  *bounds* (a soft sphere of the organism size, or none at all); shell boundary
+  *bounds* (none — grow forever, the default — or a soft sphere of the organism
+  size); shell boundary
   (sphere, cube, torus, cylinder, cone, capsule, octahedron, knot, or any
   number of loaded GLB / OBJ / STL models — each one you load joins the list;
   looks: invisible, faint / plain / glowing wireframe, glass, solid,
@@ -316,32 +347,24 @@ panels sit in a sheet under the picture, one tab at a time.
   typing in a text field (a focused slider keeps its arrow keys). **Find a
   setting** at the top of the panel filters it down to matching controls.
 
-## The Webs look
+## Haze, flight and debris
 
-**Webs** (Simple mode, also in Surprise me) flies through an endless tangle
-instead of watching a sculpture in black space: a pale haze with light at the
-end of the tunnel and fine speed lines, hundreds of glossy wire threads (ink,
-pewter, a little dusty pink and steel blue), chrome ribbons in navy, white and
-pink that sweep past on accented notes, and drifting flakes and ash. Notes
-grow ahead of the camera (pitch sets where round the tunnel); the flight speeds
-up with the energy, tempo and hits. **Webs (night)** is the same flight in a
-near-black haze, the threads silver in the palette's colours.
+Until v0.27 these came together as the **Webs** look: a flight through an
+endless tangle in a pale haze. The look is gone; its parts are ordinary
+settings that mix with any look:
 
-The web comes from the music: the ambient threads appear only while something
-sounds (more with more energy), and in silence everything — threads, ribbons,
-the strands your notes grew — draws back and retracts, so a pause empties the
-tunnel and the next phrase fills it again. Like every look it breathes with
-the music (*music breath*).
+- the **Flight** camera (the Camera panel's style list, or camera 11: wander,
+  bank, music response). Notes grow ahead of the camera, pitch sets where round
+  the tunnel, and the flight speeds up with the energy, tempo and hits. The
+  *ambient web* and *ribbons* that fill the tunnel are off unless you switch
+  them on, and appear only while something sounds.
+- the **haze** sky (environment shader: colour, glow, speed lines, atmosphere,
+  reflections, with mist, dusk and ink presets),
+- the **threads** and **chrome** shapes, and **debris** (drifting flakes and
+  ash).
 
-Its parts are ordinary settings, so they mix with any look: the *haze* sky
-(environment shader, colour / glow / speed lines / atmosphere / reflections,
-with mist, dusk and ink presets), the *flight* camera (also in Simple mode's
-camera menu: wander, bank, music response; the *ambient web* and *ribbons*
-are off unless a look turns them on), the *threads* and *chrome* species and
-*debris*. The flight alone keeps a look's own world: the haze, ambient web,
-ribbons and debris only come with Webs (or when you switch them on). The
-ambient web and the debris are the first things adaptive quality thins out on
-a slow machine.
+The ambient web and the debris are the first things adaptive quality thins out
+on a slow machine.
 
 ## Video or a picture as a guide
 
