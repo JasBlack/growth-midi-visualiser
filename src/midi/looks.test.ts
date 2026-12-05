@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { PALETTES } from './color'
-import { CAM } from './engines/organism/camera'
-import { THREADS } from './engines/organism/flight'
-import { CHROME_SPECIES } from './engines/organism/soft'
-import { ENV_SHADERS, GROWTH_SHADERS, HAZE_ENV } from './shaders'
-import { LOOKS, LOOK_BASE, lookCamera, resolveLook } from './looks'
-
-const webs = LOOKS.find((r) => r.id === 'webs')!
-const night = LOOKS.find((r) => r.id === 'webs-night')!
-const roots = LOOKS.find((r) => r.id === 'roots')!
+import { GROWTH_SHADERS } from './shaders'
+import { LOOKS, LOOK_BASE, pickSurprise, resolveLook } from './looks'
 
 describe('looks', () => {
   it('every key a look sets is reset by LOOK_BASE, so the next look puts it back', () => {
     for (const r of LOOKS) for (const k of Object.keys(r.values)) expect(k in LOOK_BASE, `${r.id}: ${k}`).toBe(true)
-    // the Webs scenery is off in every other look: no haze, debris, ambient web or ribbons
+    // no look leaves scenery behind: no haze, debris, ambient web or ribbons
     expect(LOOK_BASE.debris).toBe(0)
     expect(LOOK_BASE.envShader).toBe(0)
     expect(LOOK_BASE.flightFill).toBe(0)
@@ -28,30 +21,29 @@ describe('looks', () => {
     }
   })
 
-  it('Webs resolves its threads, chrome ribbons, palette and haze sky by name', () => {
-    const names = {
-      species: [THREADS.name, ...CHROME_SPECIES.map((s) => s.name)],
-      palettes: PALETTES.map((p) => p.name),
-      shaders: GROWTH_SHADERS.map((s) => s.name),
-      skies: ENV_SHADERS.map((s) => s.name),
-    }
-    for (const r of [webs, night]) {
-      const look = resolveLook(r, names, null)
-      expect(look.missing).toEqual([])
-      expect(look.speciesOn).toEqual(new Set([0, 1]))
-      expect(look.values.envShader).toBe(HAZE_ENV)
-      expect(look.values.debris).toBeGreaterThan(0)
-      expect(look.values.flightFill).toBeGreaterThan(0)
-      expect(look.values.flightRibbons).toBeGreaterThan(0)
-    }
-    // the night is the haze darkened right down
-    expect(night.values.hazeBright).toBeLessThan(0.2)
-    expect(webs.values.hazeBright).toBeGreaterThan(0.4)
+  it('twelve looks, Neural first (the first-run look), each with its own shapes and colours', () => {
+    expect(LOOKS).toHaveLength(12)
+    expect(LOOKS[0].id).toBe('neural')
+    expect(new Set(LOOKS.map((r) => r.id)).size).toBe(12)
+    expect(new Set(LOOKS.map((r) => r.label)).size).toBe(12)
+    // no species is shared between two looks, and no two looks open in the same palette
+    const species = LOOKS.flatMap((r) => r.species)
+    expect(new Set(species).size).toBe(species.length)
+    const first = LOOKS.map((r) => r.palettes[0])
+    expect(new Set(first).size).toBe(first.length)
   })
 
-  it('the camera: Webs flies; any other look keeps the performer’s camera, flight included', () => {
-    expect(lookCamera(webs)).toEqual({ camMode: CAM.flight, orbit: webs.camera!.speed })
-    for (const r of LOOKS) if (!r.camera) expect(lookCamera(r), r.id).toEqual({})
-    expect(roots.camera).toBeUndefined()
+  it('palettes and growth shaders resolve by name', () => {
+    const names = { species: LOOKS.flatMap((r) => r.species), palettes: PALETTES.map((p) => p.name), shaders: GROWTH_SHADERS.map((s) => s.name) }
+    for (const r of LOOKS) {
+      const look = resolveLook(r, names, null)
+      expect(look.missing, r.id).toEqual([])
+      expect(look.speciesOn.size, r.id).toBe(r.species.length)
+      expect(PALETTES[look.palette].name).toBe(r.palettes[0])
+    }
+  })
+
+  it('Surprise never repeats the look on show', () => {
+    for (let last = 0; last < LOOKS.length; last++) for (const u of [0, 0.3, 0.999]) expect(pickSurprise(LOOKS.length, last, () => u)).not.toBe(last)
   })
 })

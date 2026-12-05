@@ -97,6 +97,14 @@ export class Demo {
   stop() {
     if (!this.running) return
     this.running = false
+    this.release()
+  }
+
+  /**
+   * Let go of every note without ending the tune: the page was hidden, where no frame runs to end
+   * them (a held note would sound until the visitor came back). The tune picks up on return.
+   */
+  release() {
     const t = this.clock.now()
     for (const pitch of this.held.keys()) this.off(pitch, t)
     this.held.clear()

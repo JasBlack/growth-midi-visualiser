@@ -360,7 +360,7 @@ export class OrganismEngine implements Engine, OrganismHost {
     { key: 'species', label: 'species choice (from the toggled shapes below)', min: 0, max: SPECIES_MODES.length - 1, step: 1, value: 2, options: SPECIES_MODES },
     ...SPECIES.map((sp, i) => ({ key: `sp:${i}`, label: sp.name, icon: sp.icon, min: 0, max: 1, step: 1, value: sp.soft || sp.optIn ? 0 : 1 })),
     { key: 'cohesion', label: 'grow together (new notes start near, or on, what is already there)', min: 0, max: 1, step: 0.02, value: 0.1 },
-    { key: 'bounds', label: 'space to grow in (when there is no 3D model)', min: 0, max: 1, step: 1, value: 0, options: ['sphere of the organism size', 'none — grow forever'] },
+    { key: 'bounds', label: 'space to grow in (when there is no 3D model)', min: 0, max: 1, step: 1, value: 1, options: ['sphere of the organism size', 'none — grow forever'] },
     { key: 'size', label: 'size of that space (growth is pulled back at its edge)', min: 4, max: 60, step: 1, value: 14 },
     { key: 'shell', label: 'shell', min: 0, max: BASE_SHELLS.length - 1, step: 1, value: 0, options: [...BASE_SHELLS] },
     { key: 'shellSize', label: 'shell size', min: 2, max: 14, step: 0.5, value: 6 },

@@ -8,11 +8,14 @@
 // The music response stays at the Organism defaults ("Obvious"): v0.19's looks cut growth to
 // 0.315x and new segments to 16%, which hid the music.
 //
-// The camera stays the performer's (the Camera panel's style), except in a look that is a
-// camera move itself: Webs flies through its web. Flight is a camera like any other: a look chosen
-// while flying keeps flying, through its own growth in its own world.
+// The camera stays the performer's (the Camera panel's style): no look moves it. Flight is a camera
+// like any other: a look chosen while flying keeps flying, through its own growth.
+//
+// Twelve looks, each its own shape family, colour world and way of answering a note, so no two read
+// alike: thin wires (Neural), hanging roots, stubby coral, leafy garden, thick shards (Crystal),
+// fine ice (Frost), sparks that vanish (Sparks), blocks that cool (Magma), blobs (Liquid), bells that
+// drift (Jelly), ribbons (Silk) and mirror metal (Chrome). The first is the first-run look.
 
-import { CAM } from './engines/organism/camera'
 import { HAZE_TONES, type HazeTone } from './engines/organism/haze'
 
 export interface LookRecipe {
@@ -28,10 +31,6 @@ export interface LookRecipe {
   shaders: string[]
   /** organism control key → value, over LOOK_BASE */
   values: Readonly<Record<string, number>>
-  /** the sky (ENV_SHADERS name), looked up like the shaders; none: black space */
-  sky?: string
-  /** a camera mode (CAM) and camera speed the look flies with; none: the performer's camera stays */
-  camera?: { mode: number; speed: number }
 }
 
 /** The haze world's controls for one of its tones (organism/haze.ts). */
@@ -39,8 +38,8 @@ const haze = (t: HazeTone) => ({ hazeHue: t.hue, hazeSat: t.sat, hazeBright: t.b
 
 /**
  * What every look sets, so a look is the same whatever was loaded before (a wild preset leaves
- * no nebula sky, typography or beat-lock behind; Webs leaves no debris or haze). Not here, on
- * purpose: camera (lookCamera below), source / model (video*, shell*), stems, performance
+ * no nebula sky, typography, beat-lock, debris or haze behind). Not here, on
+ * purpose: camera, source / model (video*, shell*), stems, performance
  * (budget, quality), tip limit and screen bounce.
  */
 export const LOOK_BASE: Readonly<Record<string, number>> = {
@@ -80,6 +79,17 @@ export const LOOK_GLOBALS: Readonly<Record<string, number>> = { growth: 1, decay
 
 export const LOOKS: readonly LookRecipe[] = [
   {
+    id: 'neural',
+    label: 'Neural',
+    species: ['neuron'],
+    speciesMode: 1,
+    palettes: ['synapse', 'spectrum', 'acid'],
+    shaders: ['biolume', 'electric filaments', 'veins'],
+    // fine long axons and bright cell bodies in electric blue; strong, fast light pulses run along
+    // them. Fifths: consonant notes wire up together, a clash stands apart
+    values: { branch: 1.1, wiggle: 1, length: 1.3, thickness: 0.45, nodes: 1.8, glow: 2, tipBrightness: 1.5, rim: 1.2, bloom: 1.2, conduct: 2, conductSpeed: 10, igniteRing: 0.5, ageGrade: 0.1, musicFocus: 0.2, layout: 3, breath: 0.55 },
+  },
+  {
     id: 'roots',
     label: 'Roots',
     species: ['roots', 'fungi'],
@@ -103,23 +113,23 @@ export const LOOKS: readonly LookRecipe[] = [
     values: { branch: 1.1, wiggle: 0.3, length: 0.6, thickness: 1.85, nodes: 1.6, tipShape: 0, tipSize: 1.4, glow: 0.6, rim: 0.7, bloom: 0.5, flash: 0.45, exposure: 0.85, igniteRing: 0.4, ageGrade: 0.05, breath: 0.5 },
   },
   {
-    id: 'neural',
-    label: 'Neural',
-    species: ['neuron'],
+    id: 'garden',
+    label: 'Garden',
+    species: ['fern', 'vines', 'moss'],
     speciesMode: 1,
-    palettes: ['synapse', 'spectrum', 'acid'],
-    shaders: ['biolume', 'electric filaments', 'veins'],
-    // fine long axons and bright cell bodies in electric blue; strong, fast light pulses run along
-    // them. Fifths: consonant notes wire up together, a clash stands apart
-    values: { branch: 1.1, wiggle: 1, length: 1.3, thickness: 0.45, nodes: 1.8, glow: 2, tipBrightness: 1.5, rim: 1.2, bloom: 1.2, conduct: 2, conductSpeed: 10, igniteRing: 0.5, ageGrade: 0.1, musicFocus: 0.2, layout: 3, breath: 0.55 },
+    palettes: ['forest', 'earth', 'candy'],
+    shaders: ['standard', 'veins', 'mottle'],
+    // leaves: fern fronds, climbing vines and moss cushions in greens, matte and calm, little
+    // glow. Strata: moss low, ferns in the middle, vines climbing on top
+    values: { branch: 1.1, wiggle: 0.9, length: 1, thickness: 1.1, nodes: 0.5, glow: 0.5, tipBrightness: 0.7, rim: 0.6, bloom: 0.4, igniteRing: 0.2, conduct: 0.5, ageGrade: 0.05, layout: 1, breath: 0.55 },
   },
   {
     id: 'crystal',
     label: 'Crystal',
-    species: ['crystals', 'snowflake'],
+    species: ['crystals'],
     speciesMode: 1,
     // chrome has nothing to mirror in black space: iridescent first, and shards thick enough to read
-    palettes: ['ocean', 'mono', 'spectrum'],
+    palettes: ['amethyst', 'mono', 'spectrum'],
     shaders: ['iridescent', 'chrome', 'mercury ribbons'],
     // shards snap out and stop (the pluck envelope); more growth per note makes up for the short release.
     // Helix: pitch class round a loose spiral, so a scale climbs through the cluster
@@ -127,14 +137,59 @@ export const LOOKS: readonly LookRecipe[] = [
     values: { branch: 0.6, wiggle: 0.35, length: 1.15, thickness: 1.6, nodes: 1.1, glow: 1.2, envelope: 1, igniteRing: 0.8, musicAmount: 1.4, layout: 2, breath: 0.45 },
   },
   {
+    id: 'frost',
+    label: 'Frost',
+    species: ['snowflake'],
+    speciesMode: 1,
+    palettes: ['ice', 'mono', 'ocean'],
+    shaders: ['standard', 'hologram', 'iridescent'],
+    // fine, straight, many-armed ice, white with a little blue. White growth
+    // blows out to a haze very quickly, so the light is held well down (glow, bloom, exposure)
+    values: { branch: 1.3, wiggle: 0.2, length: 1, thickness: 1.1, nodes: 0.4, glow: 0.5, rim: 0.8, bloom: 0.3, exposure: 0.9, tipBrightness: 0.9, envelope: 1, igniteRing: 0.6, ageGrade: 0.3, musicFocus: 0.2, breath: 0.45 },
+  },
+  {
+    id: 'sparks',
+    label: 'Sparks',
+    species: ['lightning'],
+    speciesMode: 1,
+    palettes: ['volt', 'mono', 'synapse'],
+    shaders: ['neon', 'electric filaments', 'standard'],
+    // showers of sparks: the lightning species drawn thick and short, so each jagged bolt reads as
+    // a string of bright points. Fast, and gone when the note ends (a long hold before growth
+    // stays, a quick retreat): the picture is whatever sounds now. Strong flash and bloom
+    values: { branch: 1.2, wiggle: 0.8, length: 0.8, thickness: 3, nodes: 0, glow: 1.6, rim: 0.9, bloom: 1.2, flash: 1, envelope: 1, lignify: 4, retract: 2.2, sustain: 0.6, musicAmount: 1.3, igniteRing: 0.3, conduct: 1.5, conductSpeed: 14, ageGrade: 0, musicFocus: 0.2, breath: 0.45 },
+  },
+  {
+    id: 'magma',
+    label: 'Magma',
+    species: ['rocks', 'stalagmites'],
+    speciesMode: 1,
+    palettes: ['magma', 'ember', 'earth'],
+    shaders: ['lava', 'fire', 'cracks'],
+    // blocks: heavy angular rock that appears glowing hot and cools to dark stone as it ages
+    // (strong age grading, a short highlight on new growth); the bass swells and shakes it
+    values: { branch: 1, wiggle: 1, length: 1, thickness: 0.7, nodes: 1, glow: 1.6, rim: 0.4, bloom: 0.9, pulse: 1, shake: 0.3, igniteRing: 0.5, conduct: 1.2, ageGrade: 0.8, musicTrail: 1.5, breath: 0.45 },
+  },
+  {
     id: 'liquid',
     label: 'Liquid',
-    species: ['liquid', 'liquid droplet', 'jelly bell'],
+    species: ['liquid', 'liquid droplet', 'ripple disc'],
     speciesMode: 0,
     palettes: ['ocean', 'acid', 'candy'],
     shaders: ['tidal glass', 'oil slick', 'biolume'],
     // surfaces swell rather than snap
     values: { branch: 0.4, wiggle: 0.6, length: 0.9, thickness: 1.2, nodes: 0, softWave: 1.1, softReact: 1.2, softSpeed: 0.7, envelope: 3, lunge: 0.5, igniteRing: 0.35, breath: 0.6 },
+  },
+  {
+    id: 'jelly',
+    label: 'Jelly',
+    species: ['jelly bell', 'anemone fan'],
+    speciesMode: 0,
+    palettes: ['abyss', 'acid', 'synapse'],
+    shaders: ['pearl currents', 'biolume', 'tidal glass'],
+    // deep sea: bells and fans that glow from inside and keep drifting when the music is
+    // quiet (motion in silence), slow and soft
+    values: { branch: 0.4, wiggle: 0.7, length: 1, thickness: 1.1, nodes: 0, softWave: 1.3, softReact: 1, softSpeed: 0.5, softIdle: 0.2, envelope: 3, lunge: 0.4, glow: 2, bloom: 1.1, igniteRing: 0.3, breath: 0.65 },
   },
   {
     id: 'silk',
@@ -145,60 +200,18 @@ export const LOOKS: readonly LookRecipe[] = [
     shaders: ['silk shimmer', 'aurora weave', 'pearl currents'],
     values: { branch: 0.3, wiggle: 0.5, length: 0.9, thickness: 0.9, nodes: 0, softWave: 0.9, softReact: 1, softSpeed: 0.6, envelope: 3, lunge: 0.5, igniteRing: 0.3, breath: 0.6 },
   },
-  webs('webs', 'Webs', HAZE_TONES.mist, {}),
-  // the dark variant: silver threads in the palette's colours (ink only reads on a light world)
-  webs('webs-night', 'Webs (night)', HAZE_TONES.ink, { bloom: 0.45, ignite: 0.5 }),
-]
-
-/**
- * "Webs" (docs/webs-ref): a flight through a tangle of threads in a haze, chrome ribbons sweeping
- * past on the accents, debris drifting. The ambient web and the ribbons come from the flight
- * (organism/flight.ts) whatever the toggles, and only while the music sounds; played notes grow
- * threads in the low and middle octaves and chrome ribbons above. Everything breathes with the music.
- */
-function webs(id: string, label: string, tone: HazeTone, over: Record<string, number>): LookRecipe {
-  return {
-    id,
-    label,
-    species: ['threads', 'chrome ribbon'],
-    speciesMode: 1,
+  {
+    id: 'chrome',
+    label: 'Chrome',
+    species: ['chrome coil', 'chrome ribbon'],
+    speciesMode: 0,
     palettes: ['smoke', 'mono', 'ocean'],
     shaders: ['standard'],
-    sky: 'haze',
-    camera: { mode: CAM.flight, speed: 0.7 },
-    // A light world wants ink, not light: no tip markers, rim, rings or pulses to wash out, a small
-    // flare and swell. The web as dense as the budget allows (the quality tiers thin it first).
-    values: {
-      ...haze(tone),
-      debris: 1,
-      flightFill: 2,
-      flightRibbons: 1,
-      breath: 0.5,
-      // hundreds of strands grow at once: any cap on new segments starves the older ones short
-      // (the flight bounds the web by strand count, growth time and its share of the budget)
-      fillRate: 0,
-      // a little less atmosphere than the haze's default: the far core stays a dark tangle
-      hazeFog: 0.8,
-      thickness: 1,
-      branch: 0.6,
-      wiggle: 1,
-      nodes: 0,
-      glow: 0,
-      rim: 0,
-      bloom: 0.35,
-      ignite: 0.35,
-      igniteRing: 0,
-      lunge: 0.7,
-      conduct: 0.3,
-      flash: 0.25,
-      pulse: 0.35,
-      kick: 0,
-      shake: 0.05,
-      musicFocus: 0.3,
-      ...over,
-    },
-  }
-}
+    // mirror metal in black space: coils and wide ribbons that carry their own reflections; no
+    // glow or rim to wash the metal out, a small flare
+    values: { branch: 0.4, wiggle: 0.8, length: 1, thickness: 1.2, nodes: 0, softWave: 0.9, softReact: 1, softSpeed: 0.7, envelope: 3, lunge: 0.6, glow: 0.2, rim: 0.2, bloom: 0.45, ignite: 0.5, igniteRing: 0.2, conduct: 0.4, flash: 0.35, breath: 0.55 },
+  },
+]
 
 /** Surprise varies these by ±12% around the look. */
 const VARY = ['branch', 'wiggle', 'length', 'thickness']
@@ -220,7 +233,7 @@ export interface ResolvedLook {
  * shader among the look's candidates and varies the shape by ±12%; without it the look is
  * exactly as authored.
  */
-export function resolveLook(r: LookRecipe, names: { species: readonly string[]; palettes: readonly string[]; shaders: readonly string[]; skies?: readonly string[] }, surprise: (() => number) | null): ResolvedLook {
+export function resolveLook(r: LookRecipe, names: { species: readonly string[]; palettes: readonly string[]; shaders: readonly string[] }, surprise: (() => number) | null): ResolvedLook {
   const missing: string[] = []
   const find = (list: readonly string[], name: string) => {
     const i = list.indexOf(name)
@@ -235,7 +248,6 @@ export function resolveLook(r: LookRecipe, names: { species: readonly string[]; 
   const pick = (list: string[]) => (surprise ? list[Math.floor(surprise() * list.length)] : list[0])
   const values: Record<string, number> = { ...LOOK_BASE, ...r.values }
   if (surprise) for (const k of VARY) values[k] = +(values[k] * (0.88 + surprise() * 0.24)).toFixed(3)
-  if (r.sky && names.skies) values.envShader = Math.max(0, find(names.skies, r.sky))
   return {
     label: r.label,
     speciesOn,
@@ -249,14 +261,6 @@ export function resolveLook(r: LookRecipe, names: { species: readonly string[]; 
 
 /** framed mode's camera speed (simpleUi.ts: the camera style "Framed") */
 export const FRAMED_SPEED = 0.5
-
-/**
- * The camera keys a look writes: its own camera, else nothing (the performer's camera stays,
- * flight included: any look can be flown through).
- */
-export function lookCamera(r: LookRecipe): Record<string, number> {
-  return r.camera ? { camMode: r.camera.mode, orbit: r.camera.speed } : {}
-}
 
 /** A look other than `last` (uniform over the rest). */
 export function pickSurprise(count: number, last: number, rng: () => number): number {
