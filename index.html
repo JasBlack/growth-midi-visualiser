@@ -324,10 +324,6 @@
       .col .minis button, .col .acts button { min-height: 22px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 8.5px; box-shadow: 0 1.5px 0 var(--keyshadow); color: var(--muted); }
       .col .minis button:hover, .col .acts button:hover { color: var(--text); }
       /* patterns */
-      .engines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-      .col .engines button { justify-content: flex-start; padding: 0 8px; }
-      .col .engines button kbd { margin-left: auto; border-color: var(--keyline); }
-      #blurb { margin: 0; }
       /* presets: eight small keys; violet LED = a saved slot, green = the slot loaded */
       .presets { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
       .col .presets button { height: 30px; min-height: 30px; padding: 0 0 4px; align-items: flex-end; border-radius: 7px; font-size: 9.5px; font-weight: 600; box-shadow: 0 1.5px 0 var(--keyshadow); }
@@ -766,7 +762,6 @@
                 <div class="body">
                   <div class="pair">
                     <button id="soundBack" type="button" aria-pressed="false" title="the growth plays back: fuses, bursts and new growths pluck a note">sound-back</button>
-                    <button id="gestures" type="button" aria-pressed="false" title="steer with your hands in front of the webcam">hand gestures</button>
                   </div>
                   <div class="row">
                     <input id="textIn" class="grow" type="text" placeholder="words to grow" maxlength="32" aria-label="Words to grow" />
@@ -783,27 +778,13 @@
 
               <section class="sec panel" id="sec-live" data-tab="more">
                 <div class="sum"><b>Live output</b></div>
-                <p class="desc">Send the picture to OBS, a projector or a stream.</p>
+                <p class="desc">Send the picture to OBS, and from there to a projector or a stream.</p>
                 <div class="body">
                   <div class="row">
                     <button id="copyCaptureUrl" type="button">copy capture URL</button>
                     <span id="captureStatus" class="mono-ok"></span>
                   </div>
                   <div class="note">Open that URL as an OBS <b>Browser Source</b>: the picture alone, no panels. From OBS, Spout / Syphon / NDI take it on.</div>
-                  <div class="row">
-                    <input id="castUrl" class="grow" type="text" placeholder="http://mediamtx:8889/growth/whip" aria-label="WHIP stream address" />
-                    <button id="cast" type="button">cast</button>
-                  </div>
-                  <div id="castStatus" class="note">cast: WHIP to a mediamtx server</div>
-                </div>
-              </section>
-
-              <section class="sec panel" id="sec-pattern" data-tab="more">
-                <div class="sum"><b>Other patterns</b></div>
-                <p class="desc">Growth's older, simpler 2D and 3D patterns. A look brings the organism back.</p>
-                <div class="body">
-                  <div class="engines" id="engines" role="group" aria-label="Pattern"></div>
-                  <p id="blurb" class="note"></p>
                 </div>
               </section>
 

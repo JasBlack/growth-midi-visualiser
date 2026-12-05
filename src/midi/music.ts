@@ -63,8 +63,6 @@ export interface MusicState {
   onset: number
   /** Notes per second, smoothed. */
   density: number
-  /** Number of distinct pitch classes held recently — drives replication / symmetry. */
-  polyphony: number
   /** Mean pitch of held notes 0..1 (0 = C-1, 1 = G9). 0.5 when nothing held. */
   register: number
   /** MIDI CC values 0..1 by controller number (mod wheel = 1, sustain = 64). */
@@ -91,7 +89,6 @@ export function createMusicState(): MusicState {
     rootPc: -1,
     onset: 0,
     density: 0,
-    polyphony: 1,
     register: 0.5,
     cc: new Float32Array(128),
     pitchBend: 0,
@@ -140,7 +137,6 @@ export class MusicClock {
   readonly beat = new BeatTracker()
   readonly arcs = new ArcTracker()
   private pending: NoteEvent[] = []
-  private recentPcs: { pc: number; t: number }[] = []
   private noteTimes: number[] = []
   private lastT = performance.now() / 1000
   /** MIDI channels with the sustain pedal (CC64) down */
@@ -277,7 +273,6 @@ export class MusicClock {
         s.active.set(ev.pitch, n)
         if (ev.regrow) continue // not a new attack: no onset, no tempo or density evidence
         onsetHit = Math.max(onsetHit, ev.velocity)
-        this.recentPcs.push({ pc: pitchClass(ev.pitch), t })
         this.noteTimes.push(t)
       } else if (s.notes.delete(k)) {
         // the pitch stays held while another source or channel still holds it
@@ -292,13 +287,6 @@ export class MusicClock {
     // Density: notes in the last 2 s.
     while (this.noteTimes.length && t - this.noteTimes[0] > 2) this.noteTimes.shift()
     s.density = exp(s.density, this.noteTimes.length / 2, 4, dt)
-
-    // Polyphony: distinct pitch classes hit in the last 1.5 s OR held right now.
-    while (this.recentPcs.length && t - this.recentPcs[0].t > 1.5) this.recentPcs.shift()
-    const pcs = new Set<number>()
-    for (const r of this.recentPcs) pcs.add(r.pc)
-    for (const n of s.active.values()) pcs.add(pitchClass(n.pitch))
-    s.polyphony = Math.max(1, Math.min(8, pcs.size))
 
     // Register + MIDI-derived bands.
     let sum = 0

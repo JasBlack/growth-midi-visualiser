@@ -36,9 +36,19 @@ Vite + TypeScript + three (WebGPU, WebGL2 fallback). No backend.
 - **Removed, because each did the same as something else:** the numbered steps,
   the second 3D-model and record buttons, the material quick row, the *output*
   panel (its settings are in Record), *camera lock* and *next camera* buttons
-  (`V` and `C` still do it), the number keys `1`–`5` for the other patterns
-  (they are in **more → Other patterns**) and the engine / input / zoom /
-  version read-outs under the stage.
+  (`V` and `C` still do it) and the engine / input / zoom / version read-outs
+  under the stage.
+- **Cut for good**, to keep one thing done well:
+  - the four older patterns (reaction–diffusion, branching, cells, crystal) and
+    their number keys `1`–`5`; Growth is the Organism. A save made with one of
+    them says so and can be saved over.
+  - **mirror folds**, which only those patterns used.
+  - **WHIP casting** and **webcam gestures** (neither had been tested since
+    v0.15). Sending the picture to OBS with **copy capture URL** stays. The
+    folder build loses an 11 MB gesture library and the page's script is
+    about a tenth smaller.
+  - the developer folders `docs/v19-dist` and `docs/v20-plan` (still in the
+    repository's history).
 - **Defaults.**
   - Growth keeps its light and colour as it ages: **highlight new / dim old**
     0.5 → 0.3, **age grading** 0.6 → 0.25, **tone mapping** ACES → neutral
@@ -176,7 +186,7 @@ current frame (a 2x still used to be an upscaled 1x).
 
 v0.15.1–v0.19.0 were built outside this repo by patching the compiled bundle.
 v0.20.0 brings all of it back into the TypeScript source (details and the
-analysis behind it: `docs/v20-plan/`), and fixes what those releases broke:
+analysis behind it are in the repository's history, `docs/v20-plan/` before v0.26), and fixes what those releases broke:
 
 - **Recording** is WebCodecs again: H.264 + AAC MP4 with the index at the front
   (or VP9 + Opus WebM), a fixed 1080p / 1440p / 4K frame, constant frame rate
@@ -201,7 +211,6 @@ analysis behind it: `docs/v20-plan/`), and fixes what those releases broke:
 
 ```sh
 yarn            # install
-yarn vendor     # MediaPipe runtime + face/hand models into public/ (only for webcam gestures)
 yarn dev        # http://localhost:5180
 yarn build      # dist/ + dist/growth-visualiser-vX.html (single file) + growth-visualiser-vX.zip
 ```
@@ -212,15 +221,15 @@ audio file, the microphone or the computer keyboard there.
 
 ## What is in the panel
 
-The panel is a stack of collapsible sections, remembered between sessions:
-A pinned bar at the top keeps reset, performance mode, hide UI, the record
-controls and the **camera style** button (`C`; each click is the next style)
-reachable however far you scroll. Below it:
-**Input** (where the music comes from) · **Pattern** (which visual) · the
-pattern's own settings, grouped — *Growth, Species, React, Model & shell (the
-model loader sits with the shell settings it drives), Video, Camera, Look,
-Life, Stems, Performance* · **Shared** (zoom, palette, decay) · **Presets** (eight slots plus 🎲 random mix) · **Play**
-(instrument, gestures, MIDI map) · **Output** (record, still, cast) · **Keys**.
+The top bar keeps **open music**, **demo**, **clear**, **rec**, full screen and
+light / dark in reach. The left column holds the basics: **Music** (where the
+music comes from), **Look** (the looks, colours and your eight saves), **Feel**
+(five knobs), **Camera**, **Shape** (a picture, video, camera or 3D model to
+grow over) and **Record**. The right column holds every other setting behind
+tabs: **grow**, **species**, **react**, **camera**, **shape**, **light** and
+**more** (wild life, speed, the whole picture's zoom and fading, extras such as
+sound-back and the MIDI map, OBS capture, shortcuts). On a phone the same
+panels sit in a sheet under the picture, one tab at a time.
 
 
 - **Input:** Web MIDI (hot-plug), computer keyboard as a piano (`A`…`K` white,
@@ -248,9 +257,6 @@ Life, Stems, Performance* · **Shared** (zoom, palette, decay) · **Presets** (e
   in skin / nerves mode rides the moving surface, and containment follows it
   (the BVH is refitted each frame). Models up to 150k vertices morph; bigger
   ones still breathe.
-- **Growth patterns:** Organism (default) plus reaction–diffusion, branching,
-  cells and crystal. Species, skins, shell, camera modes, seasons, physics,
-  nesting, typography, wild and stems are Organism features.
 - **Organism:** 24 species as icon toggles (bacteria, roots, fungi, lightning,
   rocks, crystals, spirals, corals, staghorn coral, sea fan, tree, slime mould,
   moss, anemone, vines, fern, antlers, neuron, snowflake, veins, kelp,
@@ -298,16 +304,15 @@ Life, Stems, Performance* · **Shared** (zoom, palette, decay) · **Presets** (e
   Premiere and Resolve; WebM (VP9 + Opus) has cues and a duration. A take
   carries everything you hear — the input, the instrument you play and the
   sound-back. Browsers without WebCodecs fall back to MediaRecorder. `Q`
-  still (`Shift+Q` 2×), cast over WHIP to a mediamtx path, a built-in
+  still (`Shift+Q` 2×), a built-in
   polyphonic instrument (pluck, pad, bass, bell, organ, strings, lead, keys)
   that plays your MIDI / keyboard notes, middle-drag orbit / right-drag pan /
   wheel zoom,
-  sound-back plucks, webcam gestures (head parallax, pinch rotate, open palm
-  repel).
-- **Keys:** `1`–`5` pattern · `Enter` performance mode · `F2` hide UI ·
-  `Esc` show UI · `Tab` next control · `Backspace` reset · `[` `]` palette ·
-  `Space` play/pause · `R` record · `Q` still · `C` camera · arrows zoom /
-  mirror folds. Shortcuts and the keyboard piano work whenever you are not
+  sound-back plucks.
+- **Keys:** `Enter` full screen · `F2` or `` ` `` hide the panels ·
+  `Esc` show them · `Tab` next control · `Backspace` clear · `[` `]` colours ·
+  `Space` play/pause · `R` record · `Q` still · `C` camera · `V` hold the view ·
+  `↑` `↓` zoom · `Shift`+`1`…`8` your saves. Shortcuts and the keyboard piano work whenever you are not
   typing in a text field (a focused slider keeps its arrow keys). **Find a
   setting** at the top of the panel filters it down to matching controls.
 
@@ -376,10 +381,9 @@ Browsers cannot publish Syphon or Spout textures, so capture the page:
 2. Send it on: Windows **obs-spout2** plugin → Spout; macOS an OBS Syphon
    output plugin, or **DistroAV** (NDI) → the NDI Syphon app. Resolume,
    TouchDesigner and MadMapper accept NDI directly.
-3. Anything that speaks WebRTC can instead pull the **cast** (WHIP → mediamtx → WHEP).
 
-URL parameters: `ui=0` bare page, `preset=N` load slot N, `engine=organism|rd|branch|cells|crystal`,
-`cam=0…4` Organism camera mode, `mode=file|mic` input.
+URL parameters: `ui=0` bare page, `preset=N` load slot N,
+`cam=0…11` camera mode, `mode=file|mic` input.
 
 Settings persist in `localStorage` (`midiviz_settings_v3`, presets in
 `midiviz_presets_v1`). Version lives in `src/midi/version.ts`.
@@ -388,11 +392,11 @@ Settings persist in `localStorage` (`midiviz_settings_v3`, presets in
 
 ```
 index.html              page + panel markup
-src/midi/main.ts        wiring: inputs, panel, presets, CC learn, record, cast, gestures, loop
+src/midi/main.ts        wiring: inputs, panel, presets, CC learn, record, loop
 src/midi/music.ts       shared MusicState + beat tracker
 src/midi/input*.ts      Web MIDI / keyboard piano / audio analysis (+ stems)
-src/midi/engines/       organism.ts (species table, growth model), reactionDiffusion, branching, cells, crystal3d
-src/midi/*.ts           beat, presets, recorder, cast (WHIP), synth (sound-back), vision (gestures)
-src/vision/             MediaPipe face / hand landmarker wrapper
-scripts/                vendor.mjs (MediaPipe assets), release.mjs (single file + zip), launch.py (local server for the folder version)
+src/midi/engines/       organism.ts (species table, growth model) and its feature modules in organism/
+src/midi/*.ts           beat, presets, recorder, synth (sound-back), demo (the built-in tune)
+src/midi/ui/            tabs and the phone sheet, knobs, on-screen keys, theme
+scripts/                release.mjs (single file + zip), launch.py (local server for the folder version)
 ```

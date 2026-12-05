@@ -8,9 +8,6 @@ dist-ssr/
 growth-visualiser-v*.html
 *.tsbuildinfo
 
-# vendored at build time (yarn vendor)
-public/mediapipe/
-
 # environment and secrets
 .env
 .env.*

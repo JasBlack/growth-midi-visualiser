@@ -30,7 +30,6 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { RenderPipeline } from 'three/webgpu'
 import { NodeUpdateType, pass } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
-import type { Gesture } from '../vision'
 import type { VideoField } from '../videoField'
 import { GROWTH_SHADERS, ENV_SHADERS, HAZE_ENV, setShaderMusic, uPulse, uFlash, uNow, uFocus, uTrail, uRim, uSwellRel, SEG_DATA, SEG_T, SEG_BASE, reactify, wireOnLight } from '../shaders'
 import { updateMaterialUniforms } from '../materials'
@@ -468,7 +467,7 @@ export class OrganismEngine implements Engine, OrganismHost {
   /** camera modes, framing, manual navigation, lock (organism/camera.ts) */
   private readonly cam = new CameraRig(this.camera, this.controls)
   /** what the rig reads each frame (one object, refreshed in place) */
-  private readonly camIn: CameraInput = { segs: [], young: [], plants: [], shellLean: 1, minRadius: 2, hitEnv: 0, bassS: 0, wild: 0, gesture: null, size: 14, ref: null, surface: new Float32Array(0), surfaceN: 0, surfaced: (p) => this.soft.owns(p) }
+  private readonly camIn: CameraInput = { segs: [], young: [], plants: [], shellLean: 1, minRadius: 2, hitEnv: 0, bassS: 0, wild: 0, ref: null, surface: new Float32Array(0), surfaceN: 0, surfaced: (p) => this.soft.owns(p) }
   /** picture / video / camera reference (organism/reference.ts) */
   private readonly ref = new ReferenceGuide(this.controls, {
     writeSeg: (s) => this.writeSeg(s),
@@ -558,8 +557,6 @@ export class OrganismEngine implements Engine, OrganismHost {
   private floor: THREE.Mesh | null = null
   private ceiling: THREE.Mesh | null = null
   private sustain = 0
-  private gesture: Gesture | null = null
-  private repel: THREE.Vector3 | null = null
   onEvent?: (kind: 'fuse' | 'burst' | 'spawn', pitch: number, velocity: number) => void
   lockQuality = false
   private seasonPhase = -1
@@ -1188,10 +1185,6 @@ export class OrganismEngine implements Engine, OrganismHost {
       this.renderer.setPixelRatio(px)
       this.resize()
     }
-  }
-
-  setGesture(g: Gesture | null) {
-    this.gesture = g
   }
 
   canvasEl() {
@@ -2234,12 +2227,6 @@ export class OrganismEngine implements Engine, OrganismHost {
     out.y -= sp.gravity * 0.35
     // the pitch layout's register: bass reaches down, treble up
     if (p.lift) out.y += p.lift
-    if (this.repel) {
-      const away = this.v2.subVectors(tip.pos, this.repel)
-      const dl = away.length()
-      const R = ctl(this.controls, 'size') * 0.5
-      if (dl < R && dl > 1e-3) out.addScaledVector(away.divideScalar(dl), 1.2 * (1 - dl / R))
-    }
     // attraction to other growths' endpoints (fusing); cohesion widens the reach
     const join = ctl(this.controls, 'join') * sp.join
     // not for a shoot's first two segments: a grafted note starts ON its host's joint, and fused
@@ -2998,8 +2985,6 @@ export class OrganismEngine implements Engine, OrganismHost {
     ci.hitEnv = this.hitEnv
     ci.bassS = this.bassS
     ci.wild = wild
-    ci.gesture = this.gesture
-    ci.size = ctl(this.controls, 'size')
     ci.ref = this.ref.box()
     ci.surface = this.soft.samples
     ci.surfaceN = this.soft.sampleN
@@ -3017,13 +3002,6 @@ export class OrganismEngine implements Engine, OrganismHost {
       for (const s of this.segs) if (this.v2.subVectors(s.a, this.cam.pos).dot(this.cam.heading) < -25) behind.push(s)
       for (const s of behind) this.removeSeg(s)
       if (behind.length) this.prunePlants((p) => p.held || p.segs.length > 0)
-    }
-    // gestures: an open palm repels growth (head parallax and pinch-orbit are the camera's)
-    this.repel = null
-    const gs = this.gesture
-    if (gs && gs.present) {
-      const right = this.v3.crossVectors(this.cam.fwd, Y_AXIS).normalize()
-      for (const h of gs.hands) if (!h.pinch && h.open) this.repel = new THREE.Vector3().copy(this.center).addScaledVector(right, h.x * ci.size * 0.8).addScaledVector(Y_AXIS, h.y * ci.size * 0.6)
     }
     // light + colour react: bass warms the sky, treble opens the rim, sustained energy fogs and blooms
     const react = ctl(this.controls, 'lightReact')

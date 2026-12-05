@@ -1,7 +1,7 @@
 // Entry: wires inputs (Web MIDI / computer keyboard / audio
 // file / mic) into the shared MusicClock, drives the selected growth engine
 // every frame with auto-modulated global params, and owns the panel, HUD,
-// presets + morph, MIDI CC learn, recording, casting, sound-back, gestures
+// presets + morph, MIDI CC learn, recording, sound-back
 // and performance mode.
 
 import { MusicClock, pitchClass, octave, type NoteSource } from './music'
@@ -10,21 +10,15 @@ import { AudioInput } from './inputAudio'
 import { PALETTES } from './color'
 import type { Engine, EngineAction, EngineControl, GlobalParams } from './engine'
 import { ctl } from './engine'
-import { ReactionDiffusionEngine } from './engines/reactionDiffusion'
-import { BranchingEngine } from './engines/branching'
-import { CellsEngine } from './engines/cells'
-import { Crystal3dEngine } from './engines/crystal3d'
 import { OrganismEngine, FRAME_CAPS } from './engines/organism'
 import { loadPresets, savePresets, Morph, SLOTS, type Preset } from './presets'
 import { snapshot, download, stamp } from './recorder'
 import { setupRecording, loadRecSettings, REC_DEFAULTS, type RecSettings } from './recordUi'
 import { audioContext, recordingStream, unlockAudio } from './audioCtx'
-import { Caster } from './cast'
 import { SoundBack, Instrument, INSTRUMENTS } from './synth'
 
 /** the instrument the keys sound by default (an electric piano) */
 const KEYS_SOUND = INSTRUMENTS.indexOf('keys')
-import { GestureInput } from './vision'
 import { VideoField } from './videoField'
 import { VERSION } from './version'
 import { classifyTarget, controlOwnsKey, focusedByKeyboard, ignoredKey, trackFocusOrigin } from './keys'
@@ -54,10 +48,8 @@ const clock = new MusicClock()
 const midi = new MidiInput(clock)
 const piano = new KeyboardPiano(clock)
 const audio = new AudioInput(clock)
-const caster = new Caster()
 const sound = new SoundBack()
 const instrument = new Instrument()
-const gestures = new GestureInput()
 const videoField = new VideoField()
 const morph = new Morph()
 const demo = new Demo(clock)
@@ -74,7 +66,6 @@ interface Settings extends SimpleSettings {
   zoomReact: number
   growth: number
   decay: number
-  symmetry: number
   rotSpeed: number
   beatZoom: number
   beatPalette: number
@@ -82,7 +73,6 @@ interface Settings extends SimpleSettings {
   /** MIDI CC number → control id (g:key or e:engine:key) */
   ccMap: Record<string, string>
   soundBack: boolean
-  castUrl: string
   openSecs: Record<string, boolean>
   instrument: number
   /** the last sounding instrument, for the keyboard bar's sound key */
@@ -116,14 +106,12 @@ const settings: Settings = {
   zoomReact: 0.5,
   growth: 1,
   decay: 0.15,
-  symmetry: 1,
   rotSpeed: 0,
   beatZoom: 0,
   beatPalette: 0,
   engineCtl: {},
   ccMap: {},
   soundBack: false,
-  castUrl: '',
   openSecs: {},
   instrument: KEYS_SOUND,
   instLast: KEYS_SOUND,
@@ -158,7 +146,8 @@ let organismUntouched = true
   delete (settings as unknown as Record<string, unknown>).recFormat
   const unit = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d)
   settings.audioSens = unit(settings.audioSens, 0.5)
-  delete (settings as unknown as Record<string, unknown>).uiMode // v0.26: one panel, no easy / console tiers
+  // v0.26: one panel (no easy / console tiers), the Organism only (no mirror folds), no WHIP cast
+  for (const gone of ['uiMode', 'symmetry', 'castUrl']) delete (settings as unknown as Record<string, unknown>)[gone]
   if (typeof settings.tab !== 'string') settings.tab = 'grow'
   if (typeof settings.tabPhone !== 'string') settings.tabPhone = 'look'
   if (!settings.openSecs || typeof settings.openSecs !== 'object') settings.openSecs = {}
@@ -243,8 +232,6 @@ const g: GlobalParams = {
   zoomReact: settings.zoomReact,
   growth: settings.growth,
   decay: settings.decay,
-  symmetry: settings.symmetry,
-  symmetryNow: 1,
   zoomNow: 1,
   rotNow: 0,
 }
@@ -440,10 +427,6 @@ function refreshCcTags() {
 // ---------------------------------------------------------------- engines
 const ENGINES: (() => Engine)[] = [
   () => new OrganismEngine(),
-  () => new ReactionDiffusionEngine(),
-  () => new BranchingEngine(),
-  () => new CellsEngine(),
-  () => new Crystal3dEngine(),
 ]
 const ENGINE_META = ENGINES.map((f) => {
   const e = f()
@@ -506,12 +489,10 @@ async function mountEngine(idx: number, id: string) {
     engine = e
     settings.engine = id
     save()
-    renderEngineButtons()
     renderEngineControls(e)
     simple.engineMounted() // its saved values may predate a macro move
     syncReference()
     cameraLabel()
-    $('blurb').textContent = e.blurb
   } catch (err) {
     setStatus(`engine failed: ${(err as Error).message}`)
   }
@@ -525,23 +506,6 @@ function inBatch(e: Engine | null, fn: () => void) {
   } finally {
     e?.endBatch?.()
   }
-}
-
-function renderEngineButtons() {
-  const host = $('engines')
-  host.innerHTML = ''
-  ENGINE_META.forEach((m) => {
-    const b = document.createElement('button')
-    b.type = 'button'
-    const name = document.createElement('span')
-    name.textContent = m.name
-    b.append(name)
-    b.title = m.name
-    b.dataset.search = m.id
-    setPressed(b, engine?.id === m.id)
-    b.onclick = () => void selectEngine(m.id)
-    host.appendChild(b)
-  })
 }
 
 /** An engine's control group → the tab it shows in (ui/tabs.ts); a simple engine's one group goes in grow. */
@@ -749,7 +713,6 @@ function renderGlobalControls() {
     { key: 'zoomReact', label: 'zoom reacts to energy', min: 0, max: 1, step: 0.02, value: g.zoomReact, apply: (n) => (g.zoomReact = settings.zoomReact = n) },
     { key: 'growth', label: 'overall growth speed', min: 0.1, max: 3, step: 0.05, value: g.growth, apply: (n) => (g.growth = settings.growth = n) },
     { key: 'decay', label: 'decay (0 = accumulate)', min: 0, max: 1, step: 0.02, value: g.decay, apply: (n) => (g.decay = settings.decay = n) },
-    { key: 'symmetry', label: 'mirror folds (1 = off, 0 = auto from chord)', min: 0, max: 8, step: 1, value: g.symmetry, apply: (n) => (g.symmetry = settings.symmetry = n) },
     { key: 'rotSpeed', label: 'rotation', min: -1, max: 1, step: 0.02, value: settings.rotSpeed, apply: (n) => (settings.rotSpeed = n) },
     { key: 'beatZoom', label: 'beat sync: zoom kick on the beat', min: 0, max: 1, step: 0.02, value: settings.beatZoom, apply: (n) => (settings.beatZoom = n) },
     { key: 'beatPalette', label: 'beat sync: next palette every bar (0 / 1)', min: 0, max: 1, step: 1, value: settings.beatPalette, apply: (n) => (settings.beatPalette = n) },
@@ -893,6 +856,11 @@ async function loadPreset(i: number, dur = 2) {
   const p = presets[i]
   if (!p) {
     $('presetStatus').textContent = `slot ${i + 1} is empty`
+    return
+  }
+  // a slot saved with one of the older patterns (removed in v0.26): nothing here can show it
+  if (!ENGINE_META.some((e) => e.id === p.engine)) {
+    $('presetStatus').textContent = `save ${i + 1} was made with a pattern that is gone — hold the slot to save over it`
     return
   }
   currentPreset = i
@@ -1321,7 +1289,7 @@ async function loadModel(f: File): Promise<string> {
   return msg
 }
 
-// ---------------------------------------------------------------- output: record / still / cast
+// ---------------------------------------------------------------- output: record / still
 function stageCanvas(): HTMLCanvasElement | null {
   return engine?.canvasEl?.() ?? stage.querySelector('canvas')
 }
@@ -1381,26 +1349,6 @@ function toggleCameraLock() {
 }
 $('stillKey').onclick = (e) => void takeStill(e.shiftKey ? 2 : 1)
 
-$<HTMLInputElement>('castUrl').value = settings.castUrl
-$<HTMLInputElement>('castUrl').onchange = (e) => {
-  settings.castUrl = (e.target as HTMLInputElement).value.trim()
-  save()
-}
-caster.onStatus = (s, d) => {
-  $('castStatus').textContent = `cast: ${s}${d ? ' — ' + d : ''}`
-  $('cast').textContent = s === 'live' || s === 'connecting' ? 'stop cast' : 'cast'
-}
-$('cast').onclick = () => {
-  if (caster.status === 'live' || caster.status === 'connecting') return caster.stop()
-  const canvas = stageCanvas()
-  const url = settings.castUrl
-  if (!canvas || !url) {
-    $('castStatus').textContent = 'cast: set the WHIP url first (http://host:8889/<path>/whip)'
-    return
-  }
-  void caster.start(canvas, url)
-}
-
 // ---------------------------------------------------------------- on-screen keyboard
 const screenKeys = new PianoKeys($('pianoKeys'), clock, piano, unlockAudio)
 $('pianoDown').onclick = () => screenKeys.shift(-1)
@@ -1420,7 +1368,7 @@ $('pianoUp').onclick = () => screenKeys.shift(1)
   apply()
 }
 
-// ---------------------------------------------------------------- interact: instrument, sound-back, gestures
+// ---------------------------------------------------------------- interact: instrument, sound-back
 {
   const sel = $<HTMLSelectElement>('instrument')
   INSTRUMENTS.forEach((n, i) => {
@@ -1464,19 +1412,6 @@ $('soundBack').onclick = () => {
   setPressed($('soundBack'), sound.enabled)
   setInteract(sound.enabled ? 'sound-back on — fuses, bursts and spawns play a pluck' : 'sound-back off')
 }
-$('gestures').onclick = async () => {
-  if (gestures.running) {
-    gestures.stop()
-    engine?.setGesture?.(null)
-    setPressed($('gestures'), false)
-    setInteract('gestures off')
-    return
-  }
-  setPressed($('gestures'), true)
-  await gestures.start(setInteract)
-  if (!gestures.running) setPressed($('gestures'), false)
-}
-
 // ---------------------------------------------------------------- a first visit: the welcome, the demo, open music
 // An empty stage says how to start; the first note (or a song playing) takes the welcome away.
 let welcomeOn = false
@@ -1641,8 +1576,6 @@ function runShortcut(e: KeyboardEvent): boolean {
 // ---------------------------------------------------------------- loop
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 let zoomSmooth = 1
-let symHold = 1
-let symHoldT = 0
 let hudN = 0
 let fpsEma = 60
 let lastBar = 0
@@ -1692,14 +1625,6 @@ function loop() {
   const zoomTarget = g.zoom * (1 + g.zoomReact * (0.35 * m.energy + 0.18 * m.onset) + beatKick) * (1 + 0.025 * Math.sin(m.time * 0.35))
   zoomSmooth += (zoomTarget - zoomSmooth) * (1 - Math.exp(-m.dt * (zoomTarget > zoomSmooth ? 14 : 3)))
   g.zoomNow = zoomSmooth
-  if (g.symmetry > 0) g.symmetryNow = g.symmetry
-  else {
-    if (m.polyphony >= symHold || m.time - symHoldT > 2.5) {
-      symHold = m.polyphony
-      symHoldT = m.time
-    }
-    g.symmetryNow = symHold
-  }
   g.rotNow += (settings.rotSpeed * 0.6 + m.pitchBend * 0.8 + m.cc[1] * 0.5) * m.dt
   if (m.beat.barHit > 0.95 && m.beat.beat !== lastBar) {
     lastBar = m.beat.beat
@@ -1709,7 +1634,6 @@ function loop() {
     const words = textIn.value.trim().split(/\s+/).filter(Boolean)
     if (typed && words.length && engine?.growText) engine.growText(words[textWordI++ % words.length])
   }
-  if (gestures.running) engine?.setGesture?.(gestures.gesture)
 
   fpsEma += (1 / Math.max(1e-3, m.dt) - fpsEma) * 0.05
   try {
@@ -1817,7 +1741,6 @@ const simple = setupSimple({
 })
 // a search looks through every tab
 search.onActiveChange = (on) => document.documentElement.toggleAttribute('data-searching', on)
-renderEngineButtons()
 renderPresets()
 setMode('midi')
 if (params.get('ui') === '0') setUiHidden(true) // before the engine mounts, so the panel never flashes in a capture
