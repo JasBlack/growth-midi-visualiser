@@ -1,2 +1,2 @@
 /** Growth visualiser version — shown in the panel title and HUD, bumped by hand per release. */
-export const VERSION = '0.25.0'
+export const VERSION = '0.26.0'

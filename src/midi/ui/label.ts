@@ -1,6 +1,6 @@
 // A control's label, split for the panel: the name in front, the small print (what it does, its
 // units, "0 = off") on a quieter line under it. The engines write one long label per control
-// ("cohesion (spawn near / graft onto / pull together)"); MIDI learn and the search still use it whole.
+// ("fusing (tips reach for each other and join)"); MIDI learn and the search still use it whole.
 
 /** the text after a colon is small print only when it is this long: "soft: wave amplitude" stays a name */
 const LONG = 44

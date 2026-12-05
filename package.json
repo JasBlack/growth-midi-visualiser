@@ -1,7 +1,7 @@
 {
   "name": "growth-midi-visualiser",
   "private": true,
-  "version": "0.25.0",
+  "version": "0.26.0",
   "license": "SEE LICENSE IN LICENSE",
   "description": "Growth — MIDI / music visualiser: a black 3D space where notes grow organisms",
   "type": "module",

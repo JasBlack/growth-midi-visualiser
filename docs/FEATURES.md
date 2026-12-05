@@ -7,6 +7,47 @@ growths bind into one structure. Feed it MIDI, an audio file or a microphone.
 
 Vite + TypeScript + three (WebGPU, WebGL2 fallback). No backend.
 
+## v0.26.0 — one layout, a phone layout, a demo, warmer defaults
+
+- **One layout.** The **easy | console** switch is gone. The left column holds
+  the basics, top to bottom: **Music**, **Look**, **Feel**, **Camera**, **Shape**,
+  **Record**. The right column holds the detailed settings behind seven tabs:
+  **grow**, **species**, **react**, **camera**, **shape**, **light**, **more**.
+  A click on a panel's title folds it; **find a setting…** searches every tab.
+- **Phones.** The picture stays on top with the on-screen keys under it; the
+  settings sit in a sheet below, one tab at a time (the basics on the first row
+  of tabs, the detailed settings on the second). Drag the sheet's handle to make
+  it taller or shorter; tap the handle to fold it down to its tabs. In landscape
+  the sheet stands to the right of the picture.
+- **A first visit moves.** An empty stage says *Play music. Watch it grow.* with
+  two buttons: **play the demo** (a built-in tune that plays the keys, in any
+  look; you can play along) and **open a song**. The first note takes the card
+  away. **demo** in the top bar starts and stops the tune at any time.
+- **Top bar:** **open music**, **demo**, **clear**, **rec**, full screen, light /
+  dark. One full-screen button replaces *perform*, *hide* and *full*
+  (`Enter`, `F2` and `` ` `` still work).
+- **Plainer words.** Each setting shows a short name with its explanation in
+  small print under it, and each group starts with a line on what it is for
+  (Species → **Shapes**, React → **Beat & bass**, Notes → **Each note**, Look →
+  **Surface & light**, Stems → **Song parts**).
+- **Your saves** (in Look): click an empty slot to save, a full one to load;
+  Shift+click or press and hold to save over it. A loaded save lights the look
+  it was made from.
+- **Removed, because each did the same as something else:** the numbered steps,
+  the second 3D-model and record buttons, the material quick row, the *output*
+  panel (its settings are in Record), *camera lock* and *next camera* buttons
+  (`V` and `C` still do it), the number keys `1`–`5` for the other patterns
+  (they are in **more → Other patterns**) and the engine / input / zoom /
+  version read-outs under the stage.
+- **Defaults.**
+  - Growth keeps its light and colour as it ages: **highlight new / dim old**
+    0.5 → 0.3, **age grading** 0.6 → 0.25, **tone mapping** ACES → neutral
+    (ACES greyed saturated colours).
+  - **Roots** is warm amber and brown (it had gone grey toward the top);
+    **Coral** is pink, coral and gold (it had washed out to cream).
+  - Browsers that saved the old defaults get the new ones once; values you set
+    yourself are kept.
+
 ## v0.25.0 — three distinct organic looks, an easy 3D upload
 
 - **Roots, Coral and Neural no longer look alike.** Each has its own colour world

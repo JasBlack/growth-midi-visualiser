@@ -1,6 +1,6 @@
-// Authored looks for Simple mode and "Surprise me". Pure data and maths (no DOM): the card in
-// simpleUi.ts applies them through the control registry, so presets, MIDI learn, search and
-// saved settings see the same values as the Advanced panel. A look sets the macros' bases
+// Authored looks for the Look panel and "Surprise me". Pure data and maths (no DOM): simpleUi.ts
+// applies them through the control registry, so presets, MIDI learn, search and saved settings
+// see the same values as the sliders in the tabs. A look sets the macros' bases
 // (macros.ts): the performance knobs scale around it.
 //
 // Names, not indices: species, palettes and growth shaders are looked up by name when a look
@@ -8,7 +8,7 @@
 // The music response stays at the Organism defaults ("Obvious"): v0.19's looks cut growth to
 // 0.315x and new segments to 16%, which hid the music.
 //
-// The camera stays the performer's (the Simple card's camera style), except in a look that is a
+// The camera stays the performer's (the Camera panel's style), except in a look that is a
 // camera move itself: Webs flies through its web. Flight is a camera like any other: a look chosen
 // while flying keeps flying, through its own growth in its own world.
 

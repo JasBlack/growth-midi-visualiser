@@ -160,7 +160,11 @@ export function setupSheet(sheet: HTMLElement, grab: HTMLElement) {
     h0 = sheet.offsetHeight
     moved = false
     sheet.classList.add('dragging')
-    grab.setPointerCapture(e.pointerId)
+    try {
+      grab.setPointerCapture(e.pointerId)
+    } catch {
+      // a pointer that is already gone: the drag just ends at the next pointerup
+    }
   })
   grab.addEventListener('pointermove', (e) => {
     if (!sheet.classList.contains('dragging')) return

@@ -572,6 +572,9 @@ const GROUP_INFO: Record<string, { title?: string; desc: string }> = {
   Performance: { title: 'Speed', desc: 'For a slow computer: lighter rendering and a smaller world.' },
 }
 
+/** The Organism's Growth controls a newcomer understands at a glance, shown before the rest of their group. */
+const FIRST = ['speed', 'thickness', 'branch', 'wiggle', 'length', 'nodes', 'sustain', 'lignify', 'retract', 'musicAmount']
+
 function renderEngineControls(e: Engine) {
   const host = $('engineControls')
   host.innerHTML = ''
@@ -614,7 +617,12 @@ function renderEngineControls(e: Engine) {
     }
     return body
   }
-  for (const c of e.controls) {
+  // the plain controls first (FIRST): the panel's order only, the engine's own list keeps its order
+  const rank = (c: EngineControl) => {
+    const i = FIRST.indexOf(c.key)
+    return i < 0 ? FIRST.length : i
+  }
+  for (const c of [...e.controls].sort((x, y) => rank(x) - rank(y))) {
     const id = `e:${e.id}:${c.key}`
     const group = c.group ?? 'Settings'
     const parent = bodyFor(group)
@@ -793,7 +801,7 @@ function snapshotPreset(): Preset {
   for (const [id, c] of ctls) if (id.startsWith('g:')) globals[id.slice(2)] = c.c.value
   const engineCtl: Record<string, number> = {}
   if (engine) for (const c of engine.controls) engineCtl[c.key] = c.value
-  return { name: `preset ${stamp().slice(11, 16)}`, palette: settings.palette, globals, engine: engine?.id ?? settings.engine, engineCtl, ...simple.snapshotMacros() }
+  return { name: `preset ${stamp().slice(11, 16)}`, palette: settings.palette, globals, engine: engine?.id ?? settings.engine, engineCtl, ...simple.snapshotMacros(), look: settings.look }
 }
 
 function renderPresets() {
@@ -876,7 +884,7 @@ function savePreset(i: number) {
   const stored = savePresets(presets)
   currentPreset = i
   renderPresets()
-  $('presetStatus').textContent = stored ? `saved slot ${i + 1}` : `slot ${i + 1} kept for this session only — browser storage is unavailable`
+  $('presetStatus').textContent = stored ? `saved in slot ${i + 1}` : `slot ${i + 1} kept for this session only — browser storage is unavailable`
   toast(stored ? `preset slot ${i + 1} saved` : `slot ${i + 1}: this session only`, stored ? 'ok' : 'err')
   if (!stored) $('storageNote').hidden = false
 }
@@ -900,11 +908,15 @@ async function loadPreset(i: number, dur = 2) {
   // the slot's knob positions come back with it; its values are made from its bases at those
   simple.recallMacros(p.macros, p.macroBase, values)
   applyValues(values, dur, true)
-  $('presetStatus').textContent = `loading slot ${i + 1} (${p.name})`
+  // the tile of the look the slot was saved from lights up (none for a slot older than v0.26)
+  settings.look = typeof p.look === 'string' ? p.look : ''
+  simple.syncLooks()
+  save()
+  $('presetStatus').textContent = `save ${i + 1} loaded`
 }
 
 /**
- * Set registry values (presets, looks, the Simple card, the macros): selects, toggles and whole
+ * Set registry values (presets, looks, the basics panels, the macros): selects, toggles and whole
  * steps at once in one engine batch, the rest eased over `dur` seconds. Unchanged values are
  * skipped. `owned`: the values already carry the macros, so neither they nor the eased values
  * on the way re-derive the macros' bases (a clamped or half-eased value would drift them).
@@ -1299,7 +1311,7 @@ window.addEventListener('drop', (e) => {
   }
 })
 
-/** A 3D model as the Organism's shell, selected in its shell control (saved, and seen by the Simple card). */
+/** A 3D model as the Organism's shell, selected in its shell control (saved, and seen by the Shape panel). */
 async function loadModel(f: File): Promise<string> {
   const e = engine
   if (!e?.loadShell) return 'this pattern takes no 3D model'

@@ -15,6 +15,8 @@ export interface Preset {
   macros?: Record<string, number>
   /** macro target registry id → base (value with every knob at 0.5) */
   macroBase?: Record<string, number>
+  /** the look the slot was saved from (its tile lights up again); absent in older slots */
+  look?: string
 }
 
 const KEY = 'midiviz_presets_v1'

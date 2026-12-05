@@ -231,9 +231,6 @@
       .col button.go { background: var(--accent); color: #0b0b0c; border-color: color-mix(in srgb, var(--accent) 80%, #000); box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 55%, #000); font-weight: 600; }
       .col button.big { min-height: 40px; font-size: 11px; border-radius: 10px; }
       .col button.ink { background: var(--ink); color: var(--inktext); border-color: var(--ink); }
-      .elink { align-self: flex-start; border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; min-height: 0 !important; color: var(--muted) !important; font-size: 9.5px !important; text-decoration: underline; text-underline-offset: 3px; text-transform: none !important; }
-      .elink:hover { color: var(--text) !important; }
-      .elink::before { display: none !important; }
 
       /* dropdowns: dark wells with a small caret */
       select {
@@ -495,7 +492,7 @@
         background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 24px rgba(0,0,0,.4); transition: height .18s;
       }
       html[data-phone] #sheet.dragging { transition: none; }
-      html[data-phone] .sheet-grab { flex: none; height: 18px; display: grid; place-items: center; cursor: grab; touch-action: none; }
+      html[data-phone] .sheet-grab { flex: none; height: 24px; display: grid; place-items: center; cursor: grab; touch-action: none; }
       html[data-phone] .sheet-grab::before { content: ''; width: 38px; height: 4px; border-radius: 2px; background: var(--keyline); }
       html[data-phone] .tabs { flex: none; align-self: stretch; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 0 10px 8px; padding: 4px; border-radius: 12px; }
       html[data-phone] .tabs button { height: 28px; padding: 0 2px; border-radius: 9px; font: 600 8.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
@@ -580,7 +577,7 @@
         <!-- desktop: two columns beside the stage (display: contents). Phone: a bottom sheet, one tab at a time -->
         <div id="sheet">
           <div class="sheet-grab" id="sheetGrab" aria-label="Drag to resize the settings, tap to fold them"></div>
-          <nav id="tabs" class="tabs" aria-label="Settings groups"></nav>
+          <nav id="tabs" class="tabs" aria-label="Settings groups" data-noreset></nav>
           <div id="sheetBody">
             <!-- the basics: every widget here is a view of the same controls as the tabs -->
             <aside id="colLeft" class="col" aria-label="Basics">

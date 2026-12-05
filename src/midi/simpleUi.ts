@@ -345,6 +345,8 @@ export function setupSimple(host: SimpleHost) {
     applyLook,
     surprise,
     sync,
+    /** the look in the settings changed from outside (a loaded save): light its tile */
+    syncLooks,
     /** a 3D model file (picked or dropped): load it and grow over its surface */
     loadModelFile,
     /** per frame: a moving knob eases its controls in, a few writes a second */
