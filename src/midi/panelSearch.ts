@@ -1,24 +1,21 @@
 // "Find a setting": narrows the panel to the controls whose label contains
-// every typed word (or whole sections whose title matches), opens the sections
-// that match and puts their open state back when the search is cleared.
+// every typed word (or whole sections whose title matches), in every tab, unfolds
+// the sections that match and puts their folds back when the search is cleared.
 //
 // Rows are hidden with data-search-hidden, never with `hidden`, so rows that
 // hide themselves (the per-mode input rows, empty playlists) keep their own
 // state. Option text inside selects is not searched: "orbit" should find the
 // camera control by its label, not every section that lists orbit as a choice.
 
-// a phone or tablet plays the on-screen keys; a desktop the computer keyboard
-const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(hover: none) and (pointer: coarse)').matches
-const IDLE_HELP = TOUCH
-  ? 'Tap or slide on the keys under the stage to grow · perform for full screen'
-  : ''   // (the keys are in the key-hint bar under the stage)
-const NO_MATCH = 'No matching settings. Try “species”, “camera” or “decay”.'
+const IDLE_HELP = ''
+const NO_MATCH = 'No matching settings. Try “glow”, “camera” or “speed”.'
 const HIDE = 'data-search-hidden'
 
 export class PanelSearch {
   private words: string[] = []
-  private openBefore = new Map<HTMLDetailsElement, boolean>()
-  /** A search starts or ends (Simple mode shows the Advanced rows while one runs). */
+  /** section → it was folded before the search */
+  private foldedBefore = new Map<HTMLElement, boolean>()
+  /** A search starts or ends (the panel shows every tab's matches while one runs). */
   onActiveChange?: (active: boolean) => void
 
   constructor(
@@ -56,15 +53,15 @@ export class PanelSearch {
     if (!words.length) {
       if (!was) return // idle: leave every row and section exactly as it is
       for (const el of this.root.querySelectorAll(`[${HIDE}]`)) el.removeAttribute(HIDE)
-      for (const [sec, open] of this.openBefore) if (sec.isConnected) sec.open = open
-      this.openBefore.clear()
+      for (const [sec, folded] of this.foldedBefore) if (sec.isConnected) sec.classList.toggle('folded', folded)
+      this.foldedBefore.clear()
       this.help.textContent = IDLE_HELP
       return
     }
     let shown = 0
-    for (const sec of this.root.querySelectorAll<HTMLDetailsElement>('details.sec')) {
-      if (!this.openBefore.has(sec)) this.openBefore.set(sec, sec.open)
-      const title = sec.querySelector(':scope > summary')?.textContent?.toLowerCase() ?? ''
+    for (const sec of this.root.querySelectorAll<HTMLElement>('.sec')) {
+      if (!this.foldedBefore.has(sec)) this.foldedBefore.set(sec, sec.classList.contains('folded'))
+      const title = sec.querySelector(':scope > .sum')?.textContent?.toLowerCase() ?? ''
       const whole = matches(title, words)
       let any = whole
       for (const el of entriesOf(sec)) {
@@ -74,7 +71,7 @@ export class PanelSearch {
       }
       sec.toggleAttribute(HIDE, !any)
       if (any) {
-        sec.open = true
+        sec.classList.remove('folded')
         shown++
       }
     }
@@ -85,7 +82,7 @@ export class PanelSearch {
 const matches = (text: string, words: string[]) => words.every((w) => text.includes(w))
 
 /** The rows of a section: body children, with control grids opened up so single controls can match. */
-function entriesOf(sec: HTMLDetailsElement): HTMLElement[] {
+function entriesOf(sec: HTMLElement): HTMLElement[] {
   const body = sec.querySelector<HTMLElement>(':scope > .body')
   if (!body) return []
   // running text (the Keys reference) is one entry: hiding single <kbd>s would garble it
@@ -93,7 +90,7 @@ function entriesOf(sec: HTMLDetailsElement): HTMLElement[] {
   const out: HTMLElement[] = []
   for (const el of body.children) {
     if (!(el instanceof HTMLElement)) continue
-    if (el.matches('.icons, .engines, .looks, .intents, .knobs, .camkeys, .trio, .ctl-list, #globalControls')) out.push(...(el.children as HTMLCollectionOf<HTMLElement>))
+    if (el.matches('.icons, .engines, .looks, .intents, .knobs, .camkeys, .trio, .quad, .ctl-list, #globalControls, #midiRow')) out.push(...(el.children as HTMLCollectionOf<HTMLElement>))
     else out.push(el)
   }
   return out

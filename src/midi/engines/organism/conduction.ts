@@ -53,7 +53,7 @@ export class Conduction implements OrganismFeature {
     { key: 'conduct', label: 'conduction: each note sends light from its roots to its tips (0 = off)', min: 0, max: 2, step: 0.05, value: 1, group: G },
     { key: 'conductSpeed', label: 'conduction: pulse speed along the branches', min: 1, max: 20, step: 0.5, value: 7, group: G },
     { key: 'conductBeat', label: 'conduction: the music pulses through everything too', min: 0, max: 2, step: 1, value: 1, options: ['off', 'on the beat', 'on every onset'], group: G },
-    { key: 'ageGrade', label: 'age grading: new growth hot, old growth cools to bark (pace = fresh trail)', min: 0, max: 1, step: 0.05, value: 0.6, group: G },
+    { key: 'ageGrade', label: 'age grading: new growth hot, old growth cools to bark (pace = fresh trail)', min: 0, max: 1, step: 0.05, value: 0.25, group: G },
   ]
   private host: OrganismHost | null = null
   private dirty = false
