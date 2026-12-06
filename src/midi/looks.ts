@@ -17,6 +17,7 @@
 // drift (Jelly), ribbons (Silk) and mirror metal (Chrome). The first is the first-run look.
 
 import { HAZE_TONES, type HazeTone } from './engines/organism/haze'
+import { SPREAD } from './engines/organism/layout'
 
 export interface LookRecipe {
   id: string
@@ -62,7 +63,7 @@ export const LOOK_BASE: Readonly<Record<string, number>> = {
   // energy arcs (organism/song.ts): builds, drops and breakdowns, modest
   songResponse: 0.5,
   // pitch → space, harmony → structure, velocity → weight (organism/layout.ts): free roots unless a look picks a layout
-  layout: 0, layoutSpread: 1, harmony: 0.3, velocityLook: 1,
+  layout: 0, layoutSpread: SPREAD, harmony: 0.3, velocityLook: 1,
   // conduction and age grading (organism/conduction.ts) at their defaults
   conduct: 1, conductSpeed: 7, conductBeat: 1, ageGrade: 0.25,
   // music breath (organism/breath.ts): growth reaches out with the music, draws back when it is quiet
@@ -87,7 +88,7 @@ export const LOOKS: readonly LookRecipe[] = [
     shaders: ['biolume', 'electric filaments', 'veins'],
     // fine long axons and bright cell bodies in electric blue; strong, fast light pulses run along
     // them. Fifths: consonant notes wire up together, a clash stands apart
-    values: { branch: 1.1, wiggle: 1, length: 1.3, thickness: 0.45, nodes: 1.8, glow: 2, tipBrightness: 1.5, rim: 1.2, bloom: 1.2, conduct: 2, conductSpeed: 10, igniteRing: 0.5, ageGrade: 0.1, musicFocus: 0.2, layout: 3, breath: 0.55 },
+    values: { branch: 1.1, wiggle: 1, length: 1.3, thickness: 0.45, nodes: 1.8, glow: 2, tipBrightness: 1.5, rim: 1.2, bloom: 1.2, conduct: 2, conductSpeed: 10, igniteRing: 0.5, ageGrade: 0.1, musicFocus: 0.2, layout: 3, layoutSpread: 4, breath: 0.55 },
   },
   {
     id: 'roots',
