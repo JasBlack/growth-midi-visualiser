@@ -25,6 +25,7 @@
       if (/[?&]ui=0(&|$)/.test(location.search)) document.documentElement.dataset.capture = ''
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>/* iPhone / iPad: no zoom-in when a text box or list is tapped (pinch-zoom still works there), so they can use the same small type as the rest */if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){var vm=document.querySelector("meta[name=viewport]");if(vm&&!/maximum-scale/.test(vm.content))vm.content+=",maximum-scale=1"}</script>
     <title>Growth - JAS.BLACK</title>
     <meta name="description" content="Play music and watch it grow living 3D organisms. MIDI, computer keyboard, audio files or a mic; records MP4 in the browser. Free, runs offline." />
     <meta name="theme-color" content="#0b0b0c" />
@@ -514,7 +515,7 @@
       html[data-phone] .col .slider .sw, html[data-phone] .col .minis button, html[data-phone] .col .acts button { min-height: 28px; height: 28px; }
       html[data-phone] .icons { grid-template-columns: repeat(5, minmax(0, 1fr)); }
       html[data-phone] .seg button { height: 34px; }
-      html[data-phone] select, html[data-phone] input[type='text'], html[data-phone] input[type='search'] { height: 34px; font-size: 16px; } /* 16px: iOS does not zoom the page on focus */
+      html[data-phone] select, html[data-phone] input[type='text'], html[data-phone] input[type='search'] { height: 34px; font-size: 11px; } /* small like the rest: iPhones get maximum-scale=1 (head script), so they don't zoom on focus */
       html[data-phone] input[type='range'] { height: 28px; }
       html[data-phone] input[type='range']::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -8.5px; }
       html[data-phone] input[type='range']::-moz-range-thumb { width: 20px; height: 20px; }
