@@ -158,8 +158,8 @@ should go into `organism/` feature modules.
   (`data-noreset`). Under the stage, the family key-hint bar (`.keys`, as in Align): real shortcuts
   only, hidden on touch phones and narrow screens.
 - **Keys (as in Fault):** a key's label sits in the middle (`.key` `align-items: center`), an LED-carrying text key has
-  its LED just left of the label; icon keys (`.key.ico`) keep theirs on top. The eye key (40 px, eye 29 px; 32 / 24 on phones)
-  is the template the other family tools copy (`family eye key` CSS in each).
+  its LED just left of the label; icon keys (`.key.ico`) keep theirs on top. On a desktop the top bar's keys are the family size (34 px, 10 px type,
+  as in Fault), the eye 25 px inside its key; 32 / 24 on phones. Every family tool's top bar matches (`family eye key` CSS).
 - **One layout (v0.26):** there is no easy / console split and there are no numbered steps. Every
   panel is a `<section class="sec panel" data-tab="…">` inside `#sheetBody`; `ui/tabs.ts` marks the
   current tab for the desktop (`tab-d` / `on-d`) and the phone (`tab-m` / `on-m`) at once and the CSS

@@ -544,6 +544,10 @@
       .jb-eye-btn[aria-expanded=true]{transform:translateY(1px);background:var(--keyon);box-shadow:0 1px 0 var(--keyshadow),inset 0 1px 3px var(--press)}
       .jb-eye-btn:focus-visible{outline:2px solid #8b6cff;outline-offset:2px}
       html[data-phone] .jb-eye-btn .jb-eye-ic{width:24px;height:24px}
+      /* the top bar's keys at the family size (34 px, 10 px type), as in Fault; the eye 25 px inside its key */
+      html:not([data-phone]) #topbar .key { height: 34px; min-width: 34px; font-size: 10px; }
+      html:not([data-phone]) #topbar .key.ico { width: 34px; }
+      html:not([data-phone]) .jb-eye-btn .jb-eye-ic{width:25px;height:25px}
       /* the eye: tentacles sway each on its own beat while the ring turns once every 24 s; the haze breathes */
       .jbe-arms{transform-box:view-box;transform-origin:32px 32px;animation:jbe-turn 24s linear infinite}
       .jbe-arm{transform-box:view-box;transform-origin:32px 17px;animation:jbe-sway 4.4s ease-in-out infinite}
