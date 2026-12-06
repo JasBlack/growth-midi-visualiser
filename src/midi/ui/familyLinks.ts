@@ -51,7 +51,7 @@ export function setupFamilyLinks() {
   pop.addEventListener('keyup', (e) => e.stopPropagation())
   // Kit: once jas.black has the sign-up, the browser sends it to Kit's form the way Kit's own hosted
   // form does, which sends the double opt-in email (Kit's API adds people without it).
-  async function jbKit(email: string, source: string): Promise<{ status?: string; url?: string } | null> {
+  async function jbKit(email: string, source: string): Promise<{ status?: string; url?: string; blocked?: boolean } | null> {
     const kf = new FormData()
     kf.append('email_address', email)
     kf.append('fields[source]', source)
@@ -82,6 +82,19 @@ export function setupFamilyLinks() {
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; kit?: boolean }
       if (r.ok && j.ok) {
         const k = j.kit ? await jbKit(String(fd.get('email')), SLUG) : null
+        if (k && k.blocked) {
+          const a = document.createElement('a')
+          a.href = 'https://jas-black.kit.com/list'
+          a.target = '_blank'
+          a.rel = 'noopener'
+          a.textContent = 'confirm here'
+          note.textContent = 'Nearly there: your browser blocked the list service, so please '
+          note.append(a, '.')
+          note.className = 'jb-pop-note ok'
+          mail.value = ''
+          go.disabled = false
+          return
+        }
         if (k && k.status === 'quarantined' && /^https:\/\/app\.kit\.com\//.test(k.url || '')) {
           const a = document.createElement('a')
           a.href = k.url!
