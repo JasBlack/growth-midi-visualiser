@@ -59,6 +59,8 @@ src/midi/
                               thumbs.ts + art/ (look and species tile pictures: two sprite sheets) toast.ts
                               tabs.ts (tabs, folding sections, the phone's sheet) label.ts (name + small print)
                               pianoKeys.ts (on-screen keyboard under the stage: touch/mouse, multi-finger, glissando)
+                              familyLinks.ts (JAS.BLACK family links in the top bar: updates sign-up → jas.black/subscribe.php
+                              on submit only, Ko-fi, the eye; jbAfterExport() after each saved take / still; markup + CSS .jb-* in index.html)
   keys.ts panelSearch.ts storage.ts presets.ts synth.ts videoField.ts color.ts version.ts
 public/                       copied to dist/ as is: og.jpg (1200×630 link-preview card), favicon-32.png,
                               apple-touch-icon.png; the SVG icon is inline in index.html (works offline)
@@ -104,7 +106,7 @@ panel).
 None. The app reads no env vars and has no API keys. `.env.example` exists only to document that.
 Settings are made in the panel at runtime and kept in `localStorage`.
 
-## Current status (v0.27.0, 2026-12-05)
+## Current status (v0.27.1, 2026-12-06)
 
 **Works (verified in Chrome on Windows):** Organism engine with the v0.26 looks (Roots, Coral, Neural,
 Crystal, Liquid, Silk); one panel (basics + tabs), settings search, macros, presets,

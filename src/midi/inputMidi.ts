@@ -2,7 +2,7 @@
 // playable with no hardware (rows a-k = white keys, w-u = black, z/x octave).
 
 import type { MusicClock } from './music'
-import { classifyTarget } from './keys'
+import { classifyTarget, inFamilyPopup } from './keys'
 
 export interface MidiDevice {
   id: string
@@ -167,7 +167,7 @@ export class KeyboardPiano {
    * Only text entry blocks it: a focused slider, checkbox or button does not.
    */
   handleKeyDown(e: KeyboardEvent): boolean {
-    if (!this.enabled || classifyTarget(e.target) === 'text' || e.ctrlKey || e.metaKey || e.altKey) return false
+    if (!this.enabled || classifyTarget(e.target) === 'text' || inFamilyPopup(e.target) || e.ctrlKey || e.metaKey || e.altKey) return false
     const k = e.key.toLowerCase()
     if (k === 'z' || k === 'x') {
       if (!e.repeat) this.octave = k === 'z' ? Math.max(1, this.octave - 1) : Math.min(7, this.octave + 1)

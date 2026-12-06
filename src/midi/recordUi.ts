@@ -12,6 +12,7 @@ import type { Engine } from './engine'
 import { audioContext, busNode, recordingStream, type RecordBus } from './audioCtx'
 import { Recorder, probeRecording, captureSize, bitrateFor, stamp, type RecCapabilities, type RecFormat, type RecQuality, type RecSize, type SaveTarget } from './recorder'
 import { toast } from './ui/toast'
+import { jbAfterExport } from './ui/familyLinks'
 
 export interface RecSettings {
   /** RecFormat id: 'mp4' | 'webm' | 'mr:<mime>' */
@@ -310,6 +311,7 @@ export function setupRecording(host: RecordHost) {
     render()
     say(msg)
     toast(msg, /fail|problem|could not/i.test(msg) ? 'err' : 'ok')
+    if (msg.startsWith('saved ')) jbAfterExport() // the family's "tag me" message, now and then
   }
 
   async function cancelTake(msg: string) {

@@ -77,3 +77,8 @@ export function ignoredKey(e: KeyboardEvent): boolean {
   // AltGr (Ctrl+Alt on Windows) or Option on a Mac is how many layouts type the palette brackets
   return !(e.altKey && !e.metaKey && (e.key === '[' || e.key === ']'))
 }
+
+/** Events from inside the family links' sign-up pop-up (.jb-pop) never reach the piano or the shortcuts. */
+export function inFamilyPopup(t: EventTarget | null): boolean {
+  return typeof Element !== 'undefined' && t instanceof Element && !!t.closest('.jb-pop')
+}

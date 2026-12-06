@@ -21,7 +21,7 @@ import { SoundBack, Instrument, INSTRUMENTS } from './synth'
 const KEYS_SOUND = INSTRUMENTS.indexOf('keys')
 import { VideoField } from './videoField'
 import { VERSION } from './version'
-import { classifyTarget, controlOwnsKey, focusedByKeyboard, ignoredKey, trackFocusOrigin } from './keys'
+import { classifyTarget, controlOwnsKey, focusedByKeyboard, ignoredKey, inFamilyPopup, trackFocusOrigin } from './keys'
 import { PanelSearch } from './panelSearch'
 import { readStored, writeStored } from './storage'
 import { setupSimple, type SimpleSettings, type WidgetOpts } from './simpleUi'
@@ -37,12 +37,14 @@ import { Tabs, foldable, setupFolds, setupSheet } from './ui/tabs'
 import { thumb } from './ui/thumbs'
 import { splitLabel } from './ui/label'
 import { Demo } from './demo'
+import { setupFamilyLinks, jbAfterExport } from './ui/familyLinks'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
 // ?ui=0 is a capture output (OBS Browser Source): no floating buttons at all, from the first paint
 document.body.classList.toggle('capture-output', new URLSearchParams(location.search).get('ui') === '0')
 trackFocusOrigin()
+setupFamilyLinks()
 
 const stage = $('stage')
 const statusEl = $('status')
@@ -1335,6 +1337,7 @@ async function takeStill(scale: 1 | 2) {
       download(blob, name)
       setStatus(`saved ${name} (${(blob.size / 1e6).toFixed(1)} MB)`)
       toast(`still saved · ${name}`)
+      jbAfterExport()
     } else {
       setStatus('snapshot failed')
       toast('snapshot failed', 'err')
@@ -1558,7 +1561,7 @@ function cancelLearn() {
 // guards → Esc / F2 → what the focused control owns → piano → shortcuts.
 // Tab is never touched: it moves focus.
 window.addEventListener('keydown', (e) => {
-  if (ignoredKey(e)) return
+  if (ignoredKey(e) || inFamilyPopup(e.target)) return // the family links' sign-up box types freely
   const k = e.key
   if (k === 'Escape') {
     cancelLearn()
@@ -1676,7 +1679,11 @@ function loop() {
   if (stillPending) {
     stillPending = false
     const c = stageCanvas()
-    if (c) void snapshot(c).then(setStatus)
+    if (c)
+      void snapshot(c).then((msg) => {
+        setStatus(msg)
+        if (msg.startsWith('saved ')) jbAfterExport()
+      })
   }
 
   if (++hudN % 6 === 0) {
