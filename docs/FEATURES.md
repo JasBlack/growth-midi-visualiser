@@ -11,7 +11,7 @@ Vite + TypeScript + three (WebGPU, WebGL2 fallback). No backend.
 
 - **The JAS.BLACK eye** at the right-hand end of the top bar, as in the other
   JAS.BLACK tools: one key with the animated eye. Click it for a small menu:
-  **New tools first** (leave an email to hear when a new tool or a big update
+  **Stay in the loop** (leave an email to hear when a new tool or a big update
   comes out; sent to jas.black only when you press *join*, and nothing is
   fetched when the page loads, so the offline file stays offline), **Support
   on Ko-fi** and **jas.black** (both open in a new tab). Esc or a click
