@@ -1,6 +1,6 @@
-// The JAS.BLACK family links at the right-hand end of the top bar: UPDATES (a small sign-up pop-up
-// posting to jas.black/subscribe.php), SUPPORT (Ko-fi) and the animated eye (jas.black). The markup
-// and CSS live in index.html (.jb-links). Plus jbAfterExport(): the "tag @jas___black" message after
+// The JAS.BLACK family links at the right-hand end of the top bar: one key with the animated eye,
+// opening a menu that holds the Updates sign-up (posting to jas.black/subscribe.php), Support on
+// Ko-fi and jas.black. The markup and CSS live in index.html (.jb-menu-wrap). Plus jbAfterExport(): the "tag @jas___black" message after
 // some saved recordings and stills. Nothing here touches the network until the form is submitted,
 // so the offline single file fetches nothing at load.
 
@@ -8,8 +8,8 @@ const SLUG = 'growth'
 const OPENED = Date.now() // the sign-up's 3-second spam trap counts from page load
 
 export function setupFamilyLinks() {
-  const btn = document.getElementById('jbUpdBtn')
-  const pop = document.getElementById('jbUpd')
+  const btn = document.getElementById('jbEyeBtn')
+  const pop = document.getElementById('jbMenu')
   const form = document.getElementById('jbUpdForm') as HTMLFormElement | null
   const mail = document.getElementById('jbUpdMail') as HTMLInputElement | null
   const go = document.getElementById('jbUpdGo') as HTMLButtonElement | null
@@ -22,7 +22,6 @@ export function setupFamilyLinks() {
     if (on) {
       note.textContent = NOTE
       note.className = 'jb-pop-note'
-      setTimeout(() => mail.focus(), 0)
     }
   }
   btn.addEventListener('click', (e) => {
@@ -43,6 +42,8 @@ export function setupFamilyLinks() {
     },
     true,
   )
+  // links close the menu
+  pop.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => open(false)))
   // keep typing in the box from reaching the tool's keyboard shortcuts
   pop.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') e.stopPropagation()

@@ -9,15 +9,15 @@ Vite + TypeScript + three (WebGPU, WebGL2 fallback). No backend.
 
 ## v0.27.1 — the JAS.BLACK family links
 
-- **Updates, support and jas.black** at the right-hand end of the top bar, as
-  in the other JAS.BLACK tools. **Updates** opens a small sign-up: leave an
-  email to hear when a new tool or a big update to Growth comes out (sent to
-  jas.black only when you press *join*; nothing is fetched when the page
-  loads, so the offline file stays offline). **Support** opens Ko-fi; the eye
-  opens jas.black in a new tab. On a phone or a narrow window the two keys
-  show only their icons. Typing in the email box never plays the keyboard
-  piano or a shortcut. Hidden with the rest of the panel in full screen and in
-  a `?ui=0` capture.
+- **The JAS.BLACK eye** at the right-hand end of the top bar, as in the other
+  JAS.BLACK tools: one key with the animated eye. Click it for a small menu:
+  **New tools first** (leave an email to hear when a new tool or a big update
+  comes out; sent to jas.black only when you press *join*, and nothing is
+  fetched when the page loads, so the offline file stays offline), **Support
+  on Ko-fi** and **jas.black** (both open in a new tab). Esc or a click
+  outside closes it. Typing in the email box never plays the keyboard piano or
+  a shortcut. Hidden with the rest of the panel in full screen and in a
+  `?ui=0` capture.
 - **"Tag @jas___black"**: after your 2nd saved recording or still, and then
   every 5th, a small note in the corner says that if you post it, tag
   @jas___black. It closes by itself after 9 s. No watermark is ever added.

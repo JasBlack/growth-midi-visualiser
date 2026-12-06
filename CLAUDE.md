@@ -59,8 +59,9 @@ src/midi/
                               thumbs.ts + art/ (look and species tile pictures: two sprite sheets) toast.ts
                               tabs.ts (tabs, folding sections, the phone's sheet) label.ts (name + small print)
                               pianoKeys.ts (on-screen keyboard under the stage: touch/mouse, multi-finger, glissando)
-                              familyLinks.ts (JAS.BLACK family links in the top bar: updates sign-up → jas.black/subscribe.php
-                              on submit only, Ko-fi, the eye; jbAfterExport() after each saved take / still; markup + CSS .jb-* in index.html)
+                              familyLinks.ts (JAS.BLACK family links: the eye key in the top bar opens a menu with the updates
+                              sign-up → jas.black/subscribe.php on submit only, Ko-fi and jas.black; jbAfterExport() after each
+                              saved take / still; markup + CSS .jb-* in index.html)
   keys.ts panelSearch.ts storage.ts presets.ts synth.ts videoField.ts color.ts version.ts
 public/                       copied to dist/ as is: og.jpg (1200×630 link-preview card), favicon-32.png,
                               apple-touch-icon.png; the SVG icon is inline in index.html (works offline)

@@ -78,7 +78,7 @@ export function ignoredKey(e: KeyboardEvent): boolean {
   return !(e.altKey && !e.metaKey && (e.key === '[' || e.key === ']'))
 }
 
-/** Events from inside the family links' sign-up pop-up (.jb-pop) never reach the piano or the shortcuts. */
+/** Events from inside the family links' eye menu (.jb-menu, which holds the sign-up box) never reach the piano or the shortcuts. */
 export function inFamilyPopup(t: EventTarget | null): boolean {
-  return typeof Element !== 'undefined' && t instanceof Element && !!t.closest('.jb-pop')
+  return typeof Element !== 'undefined' && t instanceof Element && !!t.closest('.jb-menu')
 }
