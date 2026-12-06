@@ -107,7 +107,7 @@ panel).
 None. The app reads no env vars and has no API keys. `.env.example` exists only to document that.
 Settings are made in the panel at runtime and kept in `localStorage`.
 
-## Current status (v0.27.1, 2026-12-06)
+## Current status (v0.27.2, 2026-12-06)
 
 **Works (verified in Chrome on Windows):** Organism engine with the v0.26 looks (Roots, Coral, Neural,
 Crystal, Liquid, Silk); one panel (basics + tabs), settings search, macros, presets,
@@ -173,6 +173,10 @@ should go into `organism/` feature modules.
   Defaults are judged with the demo playing: a look must be worth looking at after 20 s of it.
   Palette values are **linear light** (they display much paler than the numbers read), species
   `brighten` mixes toward white, and tone mapping is neutral by default (ACES greys saturated colour).
+- **Spread (v0.27.2):** `layoutSpread` (label "spread") scales where every new growth roots: free
+  roots, chord tones and the pitch layouts (`SPREAD` = 2 in layout.ts; Neural 4). At 1 roots landed
+  2–3 units apart while one growth reaches 5–10, so everything fused into one ball. Judge spacing
+  with the demo playing for 20 s. `spread272` migrates a stored 1 once.
 - **Looks (v0.27):** twelve in `looks.ts`, each with its own species, first palette and behaviour
   (looks.test.ts enforces no shared species and unique first palettes); Webs and Webs (night) were
   removed as looks, the haze / flight / debris controls stay. White growth blows out fast (Frost holds

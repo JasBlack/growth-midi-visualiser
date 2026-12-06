@@ -1860,8 +1860,10 @@ export class OrganismEngine implements Engine, OrganismHost {
     } else if (want) this.keepInside(root.copy(want))
     else {
       const ang = (pc / 12) * Math.PI * 2 + rnd() * 0.6
-      const rad = (0.6 + Math.random() * 1.2) * (1 + 3.5 * (1 - cohesion)) * (ctl(this.controls, 'size') / 14)
-      root.set(Math.cos(ang) * rad, (oct - 4) * (1.1 - 0.7 * cohesion) + rnd() * 1.5 + (sp.rootY ?? 0), Math.sin(ang) * rad)
+      // spread: how far apart growths start (the pitch layout's control, for free roots too)
+      const spread = lay.spread
+      const rad = (0.6 + Math.random() * 1.2) * (1 + 3.5 * (1 - cohesion)) * (ctl(this.controls, 'size') / 14) * spread
+      root.set(Math.cos(ang) * rad, ((oct - 4) * (1.1 - 0.7 * cohesion) + rnd() * 1.5) * spread + (sp.rootY ?? 0), Math.sin(ang) * rad)
       if (this.pathGrowth()) {
         // grow where the camera is heading: ahead of it, off to the sides
         root.multiplyScalar(0.5).addScaledVector(this.cam.fwd, 3 + Math.random() * 5).add(this.cam.pos)

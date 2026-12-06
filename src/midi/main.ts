@@ -33,6 +33,7 @@ import { asTheme, setupTheme, applyTheme, type Theme } from './ui/theme'
 import { setupResetMenu, rememberDefaults } from './ui/reset'
 import { toast } from './ui/toast'
 import { CAM } from './engines/organism/camera'
+import { SPREAD } from './engines/organism/layout'
 import { Tabs, foldable, setupFolds, setupSheet } from './ui/tabs'
 import { thumb } from './ui/thumbs'
 import { splitLabel } from './ui/label'
@@ -100,6 +101,8 @@ interface Settings extends SimpleSettings {
   colour26: boolean
   /** the v0.27 defaults (grow forever, the framed camera) have been applied in this browser */
   open27: boolean
+  /** the v0.27.2 spread (growths start twice as far apart) has been applied in this browser */
+  spread272: boolean
   /** the settings tab on show: the desktop's right column, and the phone's sheet */
   tab: string
   tabPhone: string
@@ -137,6 +140,7 @@ const settings: Settings = {
   spreadOut: false,
   colour26: false,
   open27: false,
+  spread272: false,
   tab: 'grow',
   tabPhone: 'look',
 }
@@ -215,6 +219,14 @@ let organismUntouched = true
       org.orbit = 0.5
     }
     settings.open27 = true
+  }
+  // v0.27.2: growths start twice as far apart (spread 1 → 2: at 1 everything grew into one ball);
+  // once per browser, a spread the user chose is kept
+  if (settings.spread272 !== true) {
+    const org = settings.engineCtl?.organism
+    if (org && org.layoutSpread === 1) org.layoutSpread = SPREAD
+    if (settings.macroBase['e:organism:layoutSpread'] === 1) settings.macroBase['e:organism:layoutSpread'] = SPREAD
+    settings.spread272 = true
   }
 }
 audio.sensitivity = settings.audioSens
@@ -555,7 +567,7 @@ const GROUP_INFO: Record<string, { title?: string; desc: string }> = {
 }
 
 /** The Organism's Growth controls a newcomer understands at a glance, shown before the rest of their group. */
-const FIRST = ['speed', 'thickness', 'branch', 'wiggle', 'length', 'nodes', 'sustain', 'lignify', 'retract', 'musicAmount']
+const FIRST = ['speed', 'thickness', 'branch', 'wiggle', 'length', 'nodes', 'sustain', 'lignify', 'retract', 'musicAmount', 'layoutSpread']
 
 function renderEngineControls(e: Engine) {
   const host = $('engineControls')

@@ -7,6 +7,23 @@ growths bind into one structure. Feed it MIDI, an audio file or a microphone.
 
 Vite + TypeScript + three (WebGPU, WebGL2 fallback). No backend.
 
+## v0.27.2 — growths spread out
+
+- **Growths no longer pile into one ball.** New growths used to start only 2–3
+  units apart while each one reaches 5–10, so after a minute everything had
+  grown into a single dense mass. They now start about twice as far apart, so
+  the music builds separate groups with dark space between them.
+- **One setting for it: spread** (the **grow** tab, near the top, *how far apart
+  new growths start*). It used to work only with a pitch layout; now it sets the
+  distance for every new growth, chords included. The default is 2 (it was 1);
+  **Neural** uses 4, so its neurons stand apart like a network. Lower it to pack
+  growth together again; the slider now goes to 6.
+- The other settings that pull growth together are unchanged: **grow together**
+  (start on or near what is already there), **harmony** (notes of a chord root
+  side by side) and **pitch layout**.
+- Browsers that had the old spread of 1 get the new one once; a spread you set
+  yourself is kept. The look pictures were made again.
+
 ## v0.27.1 — the JAS.BLACK family links
 
 - **The JAS.BLACK eye** at the right-hand end of the top bar, as in the other

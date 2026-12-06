@@ -44,6 +44,11 @@ const CHORD_RANGE = 12
 const SAMPLES = 24
 
 const rnd = () => Math.random() - 0.5
+/**
+ * The default spread. At 1 (until v0.27.2) roots landed 2-3 units apart while one growth reaches 5-10,
+ * so everything grew into a single ball; at 2 the music builds separate groups with dark between.
+ */
+export const SPREAD = 2
 export const interval = (a: number, b: number) => (((a - b) % 12) + 12) % 12
 
 interface Chord {
@@ -56,12 +61,13 @@ export class PitchLayout implements OrganismFeature {
   readonly id = 'layout'
   readonly controls: FeatureControl[] = [
     { key: 'layout', label: 'pitch layout: where a note roots', min: 0, max: LAYOUTS.length - 1, step: 1, value: LAYOUT.off, options: LAYOUTS, group: G },
-    { key: 'layoutSpread', label: 'pitch layout: spread (how far apart the registers sit)', min: 0.3, max: 2.5, step: 0.05, value: 1, group: G },
+    // every new growth's distance from the others, not only a layout's: free roots, chords, the registers
+    { key: 'layoutSpread', label: 'spread — how far apart new growths start (and the registers of a pitch layout)', min: 0.3, max: 6, step: 0.05, value: SPREAD, group: G },
     { key: 'harmony', label: 'harmony: chord tones root together and fuse, dissonant notes keep apart (0 = off)', min: 0, max: 1, step: 0.05, value: 0.3, group: G },
     { key: 'velocityLook', label: 'velocity: strong notes thick and hot, soft ones thin and dim (0 = thickness only)', min: 0, max: 2, step: 0.05, value: 1, group: G },
   ]
   mode = 0
-  spread = 1
+  spread = SPREAD
   harmony = 0.3
   private vel = 1
   /**
@@ -217,8 +223,8 @@ export class PitchLayout implements OrganismFeature {
    */
   chordRoot(c: Chord, pitch: number, scale: number, out: THREE.Vector3) {
     const apart = 1 + 2.5 * this.harmony * (1 - CONSONANCE[interval(pitch, c.pitch)])
-    out.set(rnd(), rnd(), rnd()).normalize().multiplyScalar((0.2 + 0.35 * Math.random()) * apart * scale)
-    out.y += ((pitch - c.pitch) / 12) * (this.mode ? this.spread * (this.mode === LAYOUT.strata ? 0.9 : 0.5) : 0.3) * scale
+    out.set(rnd(), rnd(), rnd()).normalize().multiplyScalar((0.2 + 0.35 * Math.random()) * apart * this.spread * scale)
+    out.y += ((pitch - c.pitch) / 12) * this.spread * (this.mode === LAYOUT.strata ? 0.9 : this.mode ? 0.5 : 0.3) * scale
     return out.add(c.at)
   }
 
