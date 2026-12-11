@@ -81,6 +81,8 @@ export interface Engine {
    * it are scaled into the recording frame by the recorder.
    */
   setOutputSize?(size: { width: number; height: number } | null): void
+  /** Optional: draw into another element (the perform window's); its canvas moves there and follows that element's size. */
+  setHost?(el: HTMLElement): void
   /** Optional: the engine changed a control's option list (e.g. a model was loaded) — redraw the panel. */
   onControlsChanged?: () => void
   /** Optional: the engine changed a control's value itself — update that widget without re-applying. */

@@ -7,6 +7,26 @@ growths bind into one structure. Feed it MIDI, an audio file or a microphone.
 
 Vite + TypeScript + three (WebGPU, WebGL2 fallback). No backend.
 
+## v0.28.0 — a perform window
+
+- **Perform window** (the new key next to full screen in the top bar, or `M`):
+  the picture alone in a window of its own, for a projector, a TV or a second
+  screen, while the panel stays on your laptop. Drag the window to the other
+  screen, then double-click it (or press `Enter` in it) for full screen; `Esc`
+  leaves full screen.
+- The picture itself moves into that window, so it renders at that screen's
+  full resolution with no copy and no lag. The stage on the control window
+  shows a live preview with **in the perform window** and **bring it back**.
+- Keys typed while the perform window has focus still play the keyboard piano
+  and run every shortcut (clear, record, still, camera, colours…). Recording
+  and stills work as usual.
+- The picture keeps moving even when the control window is covered or
+  minimised: it takes its frames from the perform window while that is open.
+- Closing the perform window (its close button, **bring it back** or `M`)
+  puts the picture back on the stage; leaving the page closes it. A browser
+  that blocks pop-ups says so in the status line: allow pop-ups for the page.
+- Not on phones (there is no second screen to send a window to).
+
 ## v0.27.2 — growths spread out
 
 - **Growths no longer pile into one ball.** New growths used to start only 2–3
@@ -283,8 +303,8 @@ audio file, the microphone or the computer keyboard there.
 
 ## What is in the panel
 
-The top bar keeps **open music**, **demo**, **clear**, **rec**, full screen and
-light / dark in reach. The left column holds the basics: **Music** (where the
+The top bar keeps **open music**, **demo**, **clear**, **rec**, the perform
+window, full screen and light / dark in reach. The left column holds the basics: **Music** (where the
 music comes from), **Look** (the looks, colours and your eight saves), **Feel**
 (five knobs), **Camera**, **Shape** (a picture, video, camera or 3D model to
 grow over) and **Record**. The right column holds every other setting behind
@@ -372,7 +392,7 @@ panels sit in a sheet under the picture, one tab at a time.
   that plays your MIDI / keyboard notes, middle-drag orbit / right-drag pan /
   wheel zoom,
   sound-back plucks.
-- **Keys:** `Enter` full screen · `F2` or `` ` `` hide the panels ·
+- **Keys:** `Enter` full screen · `M` perform window · `F2` or `` ` `` hide the panels ·
   `Esc` show them · `Tab` next control · `Backspace` clear · `[` `]` colours ·
   `Space` play/pause · `R` record · `Q` still · `C` camera · `V` hold the view ·
   `↑` `↓` zoom · `Shift`+`1`…`8` your saves. Shortcuts and the keyboard piano work whenever you are not
@@ -424,6 +444,12 @@ subject but is a look, not a measurement — a white wall behind a dark coat wil
 read "closer" than the coat. The line following is genuine edge detection and
 works on any footage. Everything runs on a 192 px working copy of the frame at
 about 30 Hz, so it costs well under a millisecond.
+
+## A projector or second screen
+
+Open the **perform window** (`M`), drag it to the other screen and double-click
+it for full screen. The panel stays where you are; your keys, MIDI and music
+keep driving the picture.
 
 ## Syphon / Spout / NDI out
 

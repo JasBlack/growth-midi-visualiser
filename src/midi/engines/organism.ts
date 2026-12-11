@@ -906,6 +906,21 @@ export class OrganismEngine implements Engine, OrganismHost {
     this.camera.updateProjectionMatrix()
   }
 
+  /**
+   * Draw into another element, such as the perform window's (performWindow.ts): the canvas moves there
+   * (into another window's document too: its GPU context goes with it) and takes that element's size
+   * and that screen's pixel ratio. A take's fixed frame size still wins.
+   */
+  setHost(el: HTMLElement) {
+    if (!this.canvas || el === this.host) return
+    this.host = el
+    el.prepend(this.canvas)
+    if (!this.renderer) return
+    this.pixelNow = 0 // the new screen's pixel ratio, through the quality tier
+    this.applyQuality()
+    this.resize()
+  }
+
   setOutputSize(size: { width: number; height: number } | null) {
     this.outSize = size ? { width: size.width, height: size.height } : null
     if (!this.renderer) return
@@ -1167,7 +1182,9 @@ export class OrganismEngine implements Engine, OrganismHost {
 
   /** The pixel ratio the render scale knob allows on this display. */
   private pixelMax() {
-    return Math.min(ctl(this.controls, 'quality'), window.devicePixelRatio || 1)
+    // the screen the picture is on: the perform window may be on a projector with another ratio
+    const win = this.host?.ownerDocument.defaultView ?? window
+    return Math.min(ctl(this.controls, 'quality'), win.devicePixelRatio || 1)
   }
 
   /** Apply the quality tier: bloom resolution, render scale, effect rates. */
