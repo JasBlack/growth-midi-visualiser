@@ -39,6 +39,7 @@ import { thumb } from './ui/thumbs'
 import { splitLabel } from './ui/label'
 import { Demo } from './demo'
 import { setupFamilyLinks, jbAfterExport } from './ui/familyLinks'
+import { PerformWindow } from './performWindow'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -517,6 +518,7 @@ async function mountEngine(idx: number, id: string) {
     }
     await e.mount(stage)
     engine = e
+    perform.engineMounted() // a GPU reset while the perform window is open: the new canvas goes there
     settings.engine = id
     save()
     renderEngineControls(e)
@@ -1547,6 +1549,23 @@ document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && new URLSearchParams(location.search).get('ui') !== '0') setUiHidden(false)
 })
 $('perf').onclick = () => void performanceMode()
+
+// the perform window (performWindow.ts): the picture alone in its own window, for a projector
+const perform = new PerformWindow(
+  {
+    engine: () => engine,
+    canvas: () => engine?.canvasEl?.() ?? null,
+    stage,
+    setStatus,
+    changed: (open) => {
+      setPressed($('performWin'), open)
+      nextFrame() // the loop runs on the frames of the window that shows the picture
+    },
+  },
+  { panel: $('performOut'), video: $<HTMLVideoElement>('performPreview') },
+)
+$('performWin').onclick = () => perform.toggle()
+$('performBack').onclick = () => perform.close()
 $('themeBtn').onclick = () => {
   settings.theme = settings.theme === 'light' ? 'dark' : 'light'
   applyTheme(settings.theme)
@@ -1605,7 +1624,13 @@ function runShortcut(e: KeyboardEvent): boolean {
     if (+digit > SLOTS) return false
     void loadPreset(+digit - 1)
   } else if (e.code === 'Backquote' || k === '`') setUiHidden(!uiHidden()) // F2 needs Fn on a Mac; this is left of 1
-  else if (k === 'Enter') void performanceMode()
+  else if (k === 'Enter') {
+    // with the perform window open, full screen is that window's (a double-click or Enter there)
+    if (perform.isOpen) {
+      perform.focus()
+      setStatus('Double-click the perform window (or press Enter there) for full screen')
+    } else void performanceMode()
+  } else if (k === 'm' || k === 'M') perform.toggle()
   else if (k === 'Backspace' || k === 'Delete') resetEngine()
   else if (k === ']' || k === '[') setPalette(settings.palette + (k === ']' ? 1 : -1))
   else if (k === 'r' || k === 'R') void rec.toggle()
@@ -1646,8 +1671,21 @@ function overCap(now: number): boolean {
   return false
 }
 
+/**
+ * The next frame, from the window that shows the picture: the perform window while it is open (a
+ * covered or minimised control window gets few or no frames), else this one. Each call supersedes
+ * the last, so moving between windows never runs two loops.
+ */
+let loopTicket = 0
+function nextFrame() {
+  const ticket = ++loopTicket
+  perform.frameWindow().requestAnimationFrame(() => {
+    if (ticket === loopTicket) loop()
+  })
+}
+
 function loop() {
-  requestAnimationFrame(loop)
+  nextFrame()
   if (overCap(performance.now())) return
   demo.tick()
   const onset = audio.analyze()

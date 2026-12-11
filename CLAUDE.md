@@ -54,6 +54,7 @@ src/midi/
   recorder.ts recordUi.ts     WebCodecs recorder (CFR, fixed capture size), Output panel logic
   looks.ts simpleUi.ts macros.ts   the twelve authored looks, the basics panels (look / feel / camera / shape), macro knobs
   demo.ts                     the built-in demo tune (pushes notes into the clock like the keyboard)
+  performWindow.ts            the perform window: the engine's canvas moves into a pop-up for a projector; stage preview, key forwarding
   ui/                         dom.ts (LED-key state, fader fill) knob.ts (LED-ring knob over a range input)
                               theme.ts (light/dark) reset.ts (right-click a setting: back to its default)
                               thumbs.ts + art/ (look and species tile pictures: two sprite sheets) toast.ts
@@ -107,7 +108,7 @@ panel).
 None. The app reads no env vars and has no API keys. `.env.example` exists only to document that.
 Settings are made in the panel at runtime and kept in `localStorage`.
 
-## Current status (v0.27.2, 2026-12-06)
+## Current status (v0.28.0, 2026-12-11)
 
 **Works (verified in Chrome on Windows):** Organism engine with the v0.26 looks (Roots, Coral, Neural,
 Crystal, Liquid, Silk); one panel (basics + tabs), settings search, macros, presets,
@@ -116,7 +117,8 @@ breath, Director and Flight cameras; picture/video reference growth; soft specie
 shapes; recording — ffprobe-verified H.264 High 1920×1080, moov-first, exact CFR 30 fps, AAC 48 kHz;
 stills; adaptive quality; WebGL2 fallback spot-checked; 131 unit tests pass. v0.26's layout (desktop,
 phone portrait and landscape), demo tune and new defaults, and v0.27's twelve looks (Garden, Frost,
-Sparks, Magma, Jelly and Chrome are new), tile pictures and grow-forever default were checked in
+Sparks, Magma, Jelly and Chrome are new), tile pictures and grow-forever default, and v0.28's perform window (WebGL2 only: WebGPU resets under
+software rendering, so the canvas moving to another window on WebGPU is untested) were checked in
 headless Chromium only (software rendering).
 
 **Known issues:**
@@ -187,6 +189,14 @@ should go into `organism/` feature modules.
   (`src/midi/ui/art/looks.webp` 4×3, `species.webp` 8×5), inlined with `?inline` so the single file
   stays offline. After changing a look or appending a species: `yarn build && node scripts/thumbs.mjs
   [looks|species] && yarn build` (needs Playwright; update the rows in `ui/thumbs.ts` if a sheet grows).
+- **Perform window (v0.28):** `performWindow.ts` opens a same-origin pop-up (`window.open('', 'growth-perform')`,
+  must run inside the click / key press) and moves the engine's canvas into it with `engine.setHost(el)`
+  (the GPU context goes with the element; `pixelMax` reads the host window's devicePixelRatio). While it
+  is open the render loop runs on the pop-up's `requestAnimationFrame` (`nextFrame()` in main.ts; a
+  ticket stops two loops running), so a covered control window does not freeze the show. Keys in the
+  pop-up are re-dispatched on the main window (Enter = its full screen, Esc stays the browser's). The
+  stage previews it with `canvas.captureStream(30)`. Pop-up `pagehide` (and a 500 ms `closed` check)
+  bring the canvas home; a GPU-reset remount re-adopts (`engineMounted`). A take's `outSize` still wins.
 - **Versioning:** bump `src/midi/version.ts` AND `package.json` by hand per release; tag `vX.Y.Z`.
 - **GPU uploads:** instance data is uploaded via coalesced dirty ranges (`organism/uploads.ts`).
   Never call `clearUpdateRanges()` on ranges three hasn't uploaded yet — that bug made branches
