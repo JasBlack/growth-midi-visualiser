@@ -111,21 +111,13 @@ export function setupFamilyLinks() {
         note.textContent = ''
         note.className = 'jb-pop-note ok'
         mail.value = ''
-        // double opt-in: Kit has just emailed them; the menu stays open until they press Got it
+        // double opt-in: Kit has just emailed them; the menu stays open until they click away
         const b = document.createElement('b')
         b.textContent = 'Almost in.'
         const line = document.createElement('span')
         line.className = 'jb-okline'
-        line.textContent = 'I just sent you an email. Click “Yes, add me” to join the list.'
-        const got = document.createElement('button')
-        got.type = 'button'
-        got.className = 'jb-go jb-got'
-        got.textContent = 'Got it'
-        got.addEventListener('click', () => {
-          open(false)
-          btn.focus()
-        })
-        note.append(b, line, got)
+        line.textContent = 'I just sent you an email. Click “Yes, add me” to confirm.'
+        note.append(b, line)
       } else {
         note.textContent = j.error || 'That didn’t work. Please try again in a moment.'
         note.className = 'jb-pop-note err'
